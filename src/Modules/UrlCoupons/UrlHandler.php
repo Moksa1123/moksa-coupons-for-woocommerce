@@ -14,9 +14,14 @@ defined( 'ABSPATH' ) || exit;
  * optional ?coupon=CODE query string. Both apply a coupon to the visitor's own
  * cart and redirect.
  *
- * Security model (publicly_queryable shop_coupon is a hard boundary):
- *  - every shop_coupon main-query hit ALWAYS wp_safe_redirect()+exit — a coupon
- *    post can never render, so its code/description/_moksafocou_* meta never leak;
+ * Security model:
+ *  - shop_coupon stays NOT publicly queryable (1.3.2). Until 1.3.1 this module made it
+ *    publicly_queryable to get /<endpoint>/<slug> for free, which let anonymous visitors list
+ *    every published coupon code via ?post_type[]=shop_coupon (archives, feeds, search) and
+ *    oEmbed. The pretty link is now our own rewrite rule → QUERY_SLUG, resolved here;
+ *  - defence in depth: coupons are never "viewable", never oEmbedded, and are stripped from
+ *    any front-end query, even if another plugin makes the type public;
+ *  - a pretty-link hit ALWAYS wp_safe_redirect()+exit — a coupon post never renders;
  *  - invalid / disabled / draft coupons all funnel through ONE generic invalid
  *    path (no existence oracle);
  *  - all redirects are wp_safe_redirect; merchant off-site targets are allow-listed
@@ -26,6 +31,9 @@ final class UrlHandler {
 
 	/** Query-string apply link: ?coupon=CODE. */
 	private const QUERY_VAR = 'coupon';
+
+	/** Private query var our /<endpoint>/<slug> rewrite rule fills. */
+	public const QUERY_SLUG = 'moksafocou_url_coupon';
 
 	/**
 	 * The ?coupon= value taken from the parsed request ('' when absent).
@@ -39,10 +47,19 @@ final class UrlHandler {
 
 	public static function register(): void {
 		// Must register synchronously (boot runs on woocommerce_init = init:0, the CPT
-		// is registered at init:5) so the rewrite slug is in place.
+		// is registered at init:5).
 		add_filter( 'woocommerce_register_post_type_shop_coupon', array( self::class, 'override_registration' ), 10, 1 );
 
+		// Our own pretty link: /<endpoint>/<slug> → index.php?moksafocou_url_coupon=<slug>.
+		add_rewrite_rule( '^' . preg_quote( ShareService::endpoint(), '/' ) . '/([^/]+)/?$', 'index.php?' . self::QUERY_SLUG . '=$matches[1]', 'top' );
+		add_filter( 'query_vars', array( self::class, 'add_slug_var' ) );
+
 		add_action( 'template_redirect', array( self::class, 'maybe_apply_pretty' ), 5 );
+
+		// Coupons are never public content, whatever else touches the post type.
+		add_filter( 'is_post_type_viewable', array( self::class, 'never_viewable' ), 99, 2 );
+		add_filter( 'oembed_request_post_id', array( self::class, 'no_coupon_oembed' ), 99 );
+		add_action( 'pre_get_posts', array( self::class, 'strip_coupons_from_front_query' ), 99 );
 
 		if ( ShareService::query_enabled() ) {
 			add_filter( 'query_vars', array( self::class, 'add_query_var' ) );
@@ -60,22 +77,75 @@ final class UrlHandler {
 	 * @return array<string,mixed>
 	 */
 	public static function override_registration( $args ) {
-		$args                       = is_array( $args ) ? $args : array();
-		$args['publicly_queryable'] = true;
-		$rewrite                    = isset( $args['rewrite'] ) && is_array( $args['rewrite'] ) ? $args['rewrite'] : array();
-		$args['rewrite']            = array_merge(
-			$rewrite,
-			array(
-				'slug'       => ShareService::endpoint(),
-				'with_front' => false,
-				'pages'      => false,
-				'feeds'      => false,
-			)
-		);
+		$args = is_array( $args ) ? $args : array();
+		// Never public: no single pages, archives, feeds, search or oEmbed for coupons. The pretty
+		// link is our own rewrite rule (see register()).
+		$args['public']              = false;
+		$args['publicly_queryable']  = false;
+		$args['rewrite']             = false;
+		$args['query_var']           = false;
+		$args['exclude_from_search'] = true;
 		// WP 7.2 adds /random, which picks posts from "randomable" types. Coupons must never be
 		// reached that way (older WordPress ignores the unknown argument).
 		$args['randomable'] = false;
 		return $args;
+	}
+
+	/**
+	 * @param mixed $vars Public query vars.
+	 * @return array<int,string>
+	 */
+	public static function add_slug_var( $vars ): array {
+		$vars   = is_array( $vars ) ? $vars : array();
+		$vars[] = self::QUERY_SLUG;
+		return $vars;
+	}
+
+	/**
+	 * @param bool                   $viewable  Whether the type is viewable.
+	 * @param \WP_Post_Type|mixed     $post_type Post type object.
+	 */
+	public static function never_viewable( $viewable, $post_type ): bool {
+		if ( $post_type instanceof \WP_Post_Type && 'shop_coupon' === $post_type->name ) {
+			return false;
+		}
+		return (bool) $viewable;
+	}
+
+	/**
+	 * oEmbed resolves ?p=<id> URLs straight to a post ID; never for a coupon.
+	 *
+	 * @param int|mixed $post_id Post ID.
+	 */
+	public static function no_coupon_oembed( $post_id ): int {
+		$post_id = (int) $post_id;
+		return ( $post_id > 0 && 'shop_coupon' === get_post_type( $post_id ) ) ? 0 : $post_id;
+	}
+
+	/**
+	 * The front-end main query (the one built from the URL) never returns coupons, whatever
+	 * post_type it asks for (?post_type[]=shop_coupon on archives, feeds and search). Our own
+	 * secondary queries (coupon list shortcode, My Account) are not touched.
+	 *
+	 * @param \WP_Query|mixed $query The query.
+	 */
+	public static function strip_coupons_from_front_query( $query ): void {
+		if ( ! $query instanceof \WP_Query || ! $query->is_main_query() || is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		$types = $query->get( 'post_type' );
+		if ( 'shop_coupon' === $types ) {
+			$query->set( 'post_type', 'post' );
+			$query->set( 'post__in', array( 0 ) );
+			return;
+		}
+		if ( is_array( $types ) && in_array( 'shop_coupon', $types, true ) ) {
+			$rest = array_values( array_diff( $types, array( 'shop_coupon' ) ) );
+			$query->set( 'post_type', array() === $rest ? 'post' : $rest );
+			if ( array() === $rest ) {
+				$query->set( 'post__in', array( 0 ) );
+			}
+		}
 	}
 
 	/* ---------------- pretty endpoint ---------------- */
@@ -85,23 +155,13 @@ final class UrlHandler {
 			return;
 		}
 
-		// Detect the coupon request from the rewrite query var, NOT is_singular():
-		// a slug-override URL (/coupon/<override>) sets post_type=shop_coupon but 404s
-		// (no post has that post_name), so is_singular() is false there.
-		global $wp_query;
-		$query     = ( $wp_query instanceof \WP_Query && is_array( $wp_query->query ) ) ? $wp_query->query : array();
-		$is_coupon = ( isset( $query['post_type'] ) && 'shop_coupon' === $query['post_type'] ) || is_singular( 'shop_coupon' );
-		if ( ! $is_coupon ) {
+		$raw  = get_query_var( self::QUERY_SLUG );
+		$slug = is_scalar( $raw ) ? (string) $raw : '';
+		if ( '' === $slug ) {
 			return;
 		}
 
-		// From here on this IS a shop_coupon request: we must redirect, never render.
-		$slug = isset( $query['name'] ) ? (string) $query['name'] : (string) get_query_var( 'name' );
-		if ( '' === $slug ) {
-			$obj  = get_queried_object();
-			$slug = $obj instanceof \WP_Post ? $obj->post_name : '';
-		}
-
+		// From here on this IS a coupon-link request: we must redirect, never render.
 		$coupon = self::resolve_url_coupon( $slug );
 		if ( ! $coupon instanceof \WC_Coupon ) {
 			self::redirect_invalid();
@@ -199,7 +259,8 @@ final class UrlHandler {
 		if ( ! is_object( $wp ) || ! isset( $wp->query_vars[ self::QUERY_VAR ] ) ) {
 			return;
 		}
-		self::$query_code = sanitize_text_field( (string) $wp->query_vars[ self::QUERY_VAR ] );
+		$raw              = $wp->query_vars[ self::QUERY_VAR ];
+		self::$query_code = is_scalar( $raw ) ? sanitize_text_field( (string) $raw ) : '';
 		unset( $wp->query_vars[ self::QUERY_VAR ] );
 	}
 

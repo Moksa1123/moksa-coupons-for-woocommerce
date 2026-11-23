@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -95,6 +95,9 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 
 == Changelog ==
 
+= 1.3.2 =
+* Security: with "Coupon URLs" switched on, coupons were made publicly queryable, so a visitor who was not logged in could list published coupon codes through archive, feed, search and oEmbed URLs. Coupons are now never public content; coupon links (/coupon/your-code) and ?coupon= links keep working as before. Update as soon as possible if you use coupon URLs.
+
 = 1.3.1 =
 * Fix: the shared Moksa AI component no longer changes other plugins' abilities. It used to rewrite every ability's input and output schema on the site, which broke tools such as Novamira's execute-ability ("output[data] is not of type string"). Now only the input schema of Moksa's own abilities is adjusted for AI models.
 * Fix: on sites with a persistent object cache (Redis/Memcached), one-time tasks (upgrade, coupon index build, rewrite-rule flush) no longer repeat on every request, and first activation no longer re-enables a module the owner had switched off.
@@ -175,6 +178,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.3.2 =
+Security fix: if you use coupon URLs, published coupon codes could be listed by visitors. Update immediately.
 
 = 1.3.1 =
 Fixes a conflict where the shared Moksa AI component changed other plugins' AI abilities, and repeated background tasks on sites with Redis or Memcached.
