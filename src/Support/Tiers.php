@@ -90,10 +90,10 @@ final class Tiers {
 	/**
 	 * The rows in effect on a given day.
 	 *
-	 * Festival pricing is the case this exists for: em925 ran an opening ladder from NT$0 and had
-	 * to write a one-off scheduled job to swap the first tier to NT$599 on 1 January. With a window
-	 * per row that is four rows typed once - the NT$0 row "until 2026-12-31", the NT$599 row "from
-	 * 2027-01-01" - and nothing has to run at midnight.
+	 * Festival pricing is the case this exists for: a ladder whose first tier starts at NT$0 for an
+	 * opening campaign and moves to NT$599 on 1 January would otherwise need a one-off scheduled
+	 * job. With a window per row it is rows typed once - the NT$0 row "until Dec 31", the NT$599
+	 * row "from Jan 1" - and nothing has to run at midnight.
 	 *
 	 * Compared as Y-m-d strings in the SITE timezone: a date the shop announced is a wall-clock
 	 * date, and with UTC a Taiwan shop's campaign would end at 08:00 the next morning.

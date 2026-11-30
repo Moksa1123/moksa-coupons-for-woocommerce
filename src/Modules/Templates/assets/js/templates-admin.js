@@ -1,7 +1,7 @@
 /**
  * Coupon-templates admin page: category + keyword filtering of the template grid,
  * and the quick-configure modal (open from a card, focus-trap, Esc/backdrop close).
- * Enqueued by TemplatePage::enqueue_admin (previously an inline <script>).
+ * Enqueued by TemplatePage::enqueue_admin.
  */
 ( function () {
 	'use strict';

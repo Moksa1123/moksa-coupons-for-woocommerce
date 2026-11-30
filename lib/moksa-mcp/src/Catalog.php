@@ -69,6 +69,7 @@ final class Catalog {
 				'read_resource'        => isset( $p['read_resource'] ) && is_callable( $p['read_resource'] ) ? $p['read_resource'] : null,
 				'prompts'              => isset( $p['prompts'] ) && is_callable( $p['prompts'] ) ? $p['prompts'] : null,
 				'get_prompt'           => isset( $p['get_prompt'] ) && is_callable( $p['get_prompt'] ) ? $p['get_prompt'] : null,
+				'signature'            => isset( $p['signature'] ) && is_scalar( $p['signature'] ) ? (string) $p['signature'] : null,
 			);
 		}
 		return $out;
@@ -202,7 +203,7 @@ final class Catalog {
 	/**
 	 * May the current user use this entry? Provider capability, plus the tool's own one.
 	 *
-	 * @param array<string,mixed> $entry Entry from entries().
+	 * @param array<string,mixed> $entry Entry from entries(), or a cached tools/list row.
 	 */
 	public static function user_can( array $entry ): bool {
 		$providers = self::providers();
@@ -220,16 +221,14 @@ final class Catalog {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function tools( string $scope ): array {
-		$entries = self::entries( $scope );
-		$schemas = self::schemas( $scope, $entries );
-		$tools   = array();
-		$any_dx  = false;
-		foreach ( $entries as $tool => $entry ) {
-			if ( ! isset( $schemas[ $tool ] ) || ! self::user_can( $entry ) ) {
+		$tools  = array();
+		$any_dx = false;
+		foreach ( self::rows( $scope ) as $row ) {
+			if ( ! self::user_can( $row ) ) {
 				continue;
 			}
-			$tools[] = $schemas[ $tool ];
-			$any_dx  = $any_dx || $entry['destructive'];
+			$tools[] = $row['schema'];
+			$any_dx  = $any_dx || $row['destructive'];
 		}
 		if ( $any_dx ) {
 			$tools[] = self::apply_tool_schema();
@@ -380,30 +379,73 @@ final class Catalog {
 	}
 
 	/**
-	 * Tool schemas for the entries, cached. The key folds in everything that changes the set:
-	 * this copy's version, each provider's version and open-tool list, and the tool names.
+	 * Every tool in scope with what the per-user check needs (provider, destructive, capability)
+	 * and its schema, cached.
 	 *
-	 * @param string                            $scope   Provider key, or '' for all.
-	 * @param array<string,array<string,mixed>> $entries Entries from entries().
-	 * @return array<string,array<string,mixed>>
+	 * Loading the Abilities registry makes every plugin on the site register its abilities, which
+	 * is too heavy to repeat on each tools/list. When every provider in scope passes a `signature`
+	 * (whatever changes which abilities it registers, such as its module switches), the cache key
+	 * is built from provider data alone and a hit never touches the registry. A provider without a
+	 * signature makes the key include the registered tool names, which needs the registry.
+	 *
+	 * @param string $scope Provider key, or '' for all.
+	 * @return array<int,array{tool:string,provider:string,destructive:bool,capability:string,schema:array<string,mixed>}>
 	 */
-	private static function schemas( string $scope, array $entries ): array {
-		$sig = array( Server::version(), $scope );
+	private static function rows( string $scope ): array {
+		$sig     = array(
+			'rows',
+			Server::version(),
+			$scope,
+			(string) ( $GLOBALS['wp_version'] ?? '' ),
+			function_exists( 'determine_locale' ) ? determine_locale() : '',
+		);
+		$entries = null;
 		foreach ( self::scoped( $scope ) as $key => $p ) {
-			$sig[] = $key . '@' . $p['version'] . ':' . implode( ',', $p['destructive_allow'] );
+			$sig[] = $key . '@' . $p['version'] . ':' . implode( ',', $p['destructive_allow'] ) . ':' . (string) $p['signature'];
+			if ( null === $p['signature'] && null === $entries ) {
+				$entries = self::entries( $scope );
+			}
 		}
-		$sig[]  = implode( ',', array_keys( $entries ) );
+		if ( null !== $entries ) {
+			$sig[] = implode( ',', array_keys( $entries ) );
+		}
 		$key    = 'moksa_mcp_tools_' . md5( implode( '|', $sig ) );
 		$cached = get_transient( $key );
-		if ( is_array( $cached ) ) {
+		if ( is_array( $cached ) && self::rows_ok( $cached ) ) {
 			return $cached;
 		}
-		$out = array();
-		foreach ( $entries as $tool => $entry ) {
-			$out[ $tool ] = self::tool_schema( $tool, $entry['ability'] );
+		$rows = array();
+		foreach ( $entries ?? self::entries( $scope ) as $tool => $entry ) {
+			$rows[] = array(
+				'tool'        => (string) $tool,
+				'provider'    => (string) $entry['provider'],
+				'destructive' => (bool) $entry['destructive'],
+				'capability'  => (string) $entry['capability'],
+				'schema'      => self::tool_schema( (string) $tool, $entry['ability'] ),
+			);
 		}
-		set_transient( $key, $out, DAY_IN_SECONDS );
-		return $out;
+		// An empty list is not cached, so tools appear as soon as a provider registers them.
+		if ( array() !== $rows ) {
+			set_transient( $key, $rows, DAY_IN_SECONDS );
+		}
+		return $rows;
+	}
+
+	/**
+	 * Does a cached value have the shape rows() writes?
+	 *
+	 * @param array<mixed> $rows Cached value.
+	 */
+	private static function rows_ok( array $rows ): bool {
+		if ( array() === $rows ) {
+			return false;
+		}
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) || ! isset( $row['tool'], $row['provider'], $row['destructive'], $row['capability'], $row['schema'] ) || ! is_array( $row['schema'] ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

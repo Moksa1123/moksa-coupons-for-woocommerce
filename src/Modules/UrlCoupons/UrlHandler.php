@@ -15,10 +15,9 @@ defined( 'ABSPATH' ) || exit;
  * cart and redirect.
  *
  * Security model:
- *  - shop_coupon stays NOT publicly queryable (1.3.2). Until 1.3.1 this module made it
- *    publicly_queryable to get /<endpoint>/<slug> for free, which let anonymous visitors list
- *    every published coupon code via ?post_type[]=shop_coupon (archives, feeds, search) and
- *    oEmbed. The pretty link is now our own rewrite rule → QUERY_SLUG, resolved here;
+ *  - shop_coupon is never publicly queryable, so coupon codes cannot be listed through
+ *    archives, feeds, search or oEmbed. The pretty link is our own rewrite rule → QUERY_SLUG,
+ *    resolved here;
  *  - defence in depth: coupons are never "viewable", never oEmbedded, and are stripped from
  *    any front-end query, even if another plugin makes the type public;
  *  - a pretty-link hit ALWAYS wp_safe_redirect()+exit — a coupon post never renders;
@@ -280,12 +279,14 @@ final class UrlHandler {
 		}
 		self::$query_done = true;
 
+		// Every code that does not end up on the cart leaves the page exactly as it was: no notice,
+		// no redirect and no new session cookie, whether the code is unknown or cannot be used.
 		$code = wc_format_coupon_code( $raw );
 		if ( 0 === \Moksafocou\Coupon\CouponService::find_id_by_code( $code ) ) {
-			return; // Unknown code → leave the page as-is (no notice spam / no oracle redirect).
+			return;
 		}
 
-		$result = self::apply_to_cart( $code );
+		$result = self::apply_to_cart( $code, true );
 
 		$mode = (string) get_option( 'moksafocou_url_query_redirect', 'same_page' );
 		switch ( $mode ) {
@@ -314,13 +315,20 @@ final class UrlHandler {
 	 * the real applied state from get_applied_coupons() — not apply_coupon()'s
 	 * return, which can be true even when a Validator later rejects it.
 	 *
+	 * With $quiet_failure, a coupon that is not applied leaves no trace: the notices WooCommerce
+	 * added are taken back and the visitor's session cookie is only started on success.
+	 *
+	 * @param string $code          Coupon code.
+	 * @param bool   $quiet_failure Leave no notice or new session when the coupon is not applied.
 	 * @return array{applied:bool}
 	 */
-	private static function apply_to_cart( string $code ): array {
+	private static function apply_to_cart( string $code, bool $quiet_failure = false ): array {
 		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
 			return array( 'applied' => false );
 		}
-		WC()->session->set_customer_session_cookie( true );
+		if ( ! $quiet_failure ) {
+			WC()->session->set_customer_session_cookie( true );
+		}
 		if ( null === WC()->cart && function_exists( 'wc_load_cart' ) ) {
 			wc_load_cart();
 		}
@@ -333,8 +341,18 @@ final class UrlHandler {
 			return array( 'applied' => true ); // Already on the cart.
 		}
 
+		$notices = $quiet_failure ? wc_get_notices() : array();
 		WC()->cart->apply_coupon( $formatted );
-		return array( 'applied' => WC()->cart->has_discount( $formatted ) );
+		$applied = WC()->cart->has_discount( $formatted );
+
+		if ( $quiet_failure ) {
+			if ( $applied ) {
+				WC()->session->set_customer_session_cookie( true );
+			} else {
+				wc_set_notices( $notices );
+			}
+		}
+		return array( 'applied' => $applied );
 	}
 
 	private static function redirect_invalid(): void {

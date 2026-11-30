@@ -23,6 +23,7 @@ function mcp_stub_reset(): void {
 		'user'       => 0,
 		'caps'       => array(),
 		'abilities'  => array(),
+		'loads'      => 0,
 	);
 }
 mcp_stub_reset();
@@ -161,6 +162,7 @@ if ( ! function_exists( 'rest_url' ) ) {
 }
 if ( ! function_exists( 'wp_get_abilities' ) ) {
 	function wp_get_abilities( array $args = array() ): array {
+		++$GLOBALS['__mcp']['loads'];
 		return $GLOBALS['__mcp']['abilities'];
 	}
 }
@@ -198,6 +200,30 @@ if ( ! class_exists( 'WP_REST_Request' ) ) {
 		public function get_json_params() {
 			return json_decode( $this->body, true );
 		}
+		public function get_param( string $key ) {
+			$params = json_decode( $this->body, true );
+			return is_array( $params ) ? ( $params[ $key ] ?? null ) : null;
+		}
+	}
+}
+if ( ! function_exists( 'do_action' ) ) {
+	function do_action( string $hook, ...$args ): void {
+		$GLOBALS['__mcp']['actions'][] = array_merge( array( $hook ), $args );
+	}
+}
+if ( ! function_exists( 'rest_ensure_response' ) ) {
+	function rest_ensure_response( $response ) {
+		return $response instanceof WP_REST_Response ? $response : new WP_REST_Response( $response );
+	}
+}
+if ( ! function_exists( 'wp_get_ability' ) ) {
+	// Registered abilities come from $GLOBALS['__ai_abilities'] (name => double) when a test sets it;
+	// otherwise every name counts as registered, so tests that never set it see no filtering.
+	function wp_get_ability( string $name ) {
+		if ( ! isset( $GLOBALS['__ai_abilities'] ) ) {
+			return new stdClass();
+		}
+		return $GLOBALS['__ai_abilities'][ $name ] ?? null;
 	}
 }
 if ( ! class_exists( 'WP_REST_Response' ) ) {

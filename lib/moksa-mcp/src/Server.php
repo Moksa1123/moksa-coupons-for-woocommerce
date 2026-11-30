@@ -316,9 +316,13 @@ final class Server {
 
 		$truncated = false;
 		$result    = CallGuard::cap_rows( $result, $truncated );
-		$wrap      = Catalog::wrap_key( $entry['ability']->get_output_schema() );
-		$payload   = null !== $wrap ? array( $wrap => $result ) : $result;
-		$response  = self::tool_result( $id, $payload );
+		// WP 7.2+: encode empty values the way the output schema declares them ({} for objects).
+		if ( function_exists( 'wp_prepare_json_value_for_client' ) ) {
+			$result = wp_prepare_json_value_for_client( $result, (array) $entry['ability']->get_output_schema() );
+		}
+		$wrap     = Catalog::wrap_key( $entry['ability']->get_output_schema() );
+		$payload  = null !== $wrap ? array( $wrap => $result ) : $result;
+		$response = self::tool_result( $id, $payload );
 		if ( $truncated ) {
 			array_unshift(
 				$response['result']['content'],

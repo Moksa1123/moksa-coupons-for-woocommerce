@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -95,6 +95,20 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 
 == Changelog ==
 
+= 1.4.0 =
+* New: the settings screens save without reloading the page. Only the settings you changed are sent, a counter shows how many changes are not saved yet, the save button stays in view at the bottom, Ctrl/Cmd+S saves, and the browser warns you before you leave with unsaved changes.
+* New: if someone else saved the same setting after you opened the page, you are shown their value and can keep yours or use theirs. Nothing is saved until you choose.
+* New: every value is checked on the server before anything is written; if one value is not accepted, nothing on that save is changed and the setting is highlighted.
+* New: the list of recent MCP changes is loaded only when you open it, so the settings screen opens faster.
+* Change: switching a module on or off asks you to reload the page to see its menus and screens.
+* Change: only administrators can choose which change tools AI may use over MCP; shop managers see the list but cannot change it.
+* Change: a ?coupon= link whose code cannot be used now leaves the page unchanged, the same as an unknown code.
+* Fix: without JavaScript, every settings tab is shown instead of only the first.
+* Fix: the "20% off specific products" suggestion showed a broken percentage in English.
+* Fix: the shared Moksa AI component checks permissions again before carrying out a change it proposed, rejects changes that have no confirmation step, and no longer shows "Array" in its confirmation reply.
+* Faster: over MCP, the tool list is answered from cache without loading every ability.
+* Compatibility: PHP 8.6.
+
 = 1.3.2 =
 * Security: with "Coupon URLs" switched on, coupons were made publicly queryable, so a visitor who was not logged in could list published coupon codes through archive, feed, search and oEmbed URLs. Coupons are now never public content; coupon links (/coupon/your-code) and ?coupon= links keep working as before. Update as soon as possible if you use coupon URLs.
 
@@ -178,6 +192,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Settings save without reloading the page, with an unsaved-changes counter and a warning when someone else changed the same setting.
 
 = 1.3.2 =
 Security fix: if you use coupon URLs, published coupon codes could be listed by visitors. Update immediately.

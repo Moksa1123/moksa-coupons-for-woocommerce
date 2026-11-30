@@ -16,10 +16,10 @@ defined( 'ABSPATH' ) || exit;
  * follow-up calculate_totals() (which lets the Store-API first response reflect the
  * discount) safe against recursion.
  *
- * An auto-coupon that later becomes invalid is taken back out here, quietly. This used to be left
- * to WC core's check_cart_coupons(), which holds for the classic cart only: the block cart reads
- * through the Store API, which never runs that check, so a coupon the shop had since drafted or
- * deleted stayed in em925's block cart as a NT$0 chip until checkout refused it. Only codes this
+ * An auto-coupon that later becomes invalid is taken back out here, quietly. WC core's
+ * check_cart_coupons() covers the classic cart only: the block cart reads through the Store API,
+ * which never runs that check, so a coupon the shop has since drafted or deleted would otherwise
+ * stay in the block cart as a NT$0 chip until checkout refused it. Only codes this
  * class added are tracked (in the WC session) and only those are removed — a code the customer
  * typed is WooCommerce's business, not ours.
  */

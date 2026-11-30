@@ -85,10 +85,10 @@ final class AutoApplyMeta {
 	 * Why a coupon ticked for auto-apply will not be auto-applied, one sentence per reason.
 	 *
 	 * The rule is deliberate — auto-apply runs when the cart opens, before the shop knows who the
-	 * customer is, so it cannot check a per-customer limit or an email list. What was not
-	 * deliberate is that ticking the box on such a coupon saved without complaint and the coupon
-	 * then simply never appeared; em925's 新客 NT$100 (one per customer) is the case that surfaced
-	 * it. The publish status is left out: a draft not applying is self-evident while editing.
+	 * customer is, so it cannot check a per-customer limit or an email list. Without this list,
+	 * ticking the box on such a coupon (e.g. a one-per-customer welcome coupon) would save without
+	 * complaint and the coupon would simply never appear. The publish status is left out: a draft
+	 * not applying is self-evident while editing.
 	 *
 	 * Mirrors eligible_props(), so the explanation can never disagree with the decision.
 	 *

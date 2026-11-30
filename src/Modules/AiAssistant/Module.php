@@ -41,8 +41,8 @@ final class Module extends AbstractModule {
 			return;
 		}
 
-		// 對話窗本體已移到共用層（lib/moksa-ai），全站只跑一份。這裡不再自己註冊 REST
-		// 與 enqueue，改成把本外掛的能力橋接進共用層的中立 filter。
+		// 對話窗本體在共用層（lib/moksa-ai），全站只跑一份。這裡不自己註冊 REST
+		// 與 enqueue，只把本外掛的能力橋接進共用層的中立 filter。
 		// 子模組（CouponCore / Bogo …）維持掛在 moksafocou_ai_* 上，由 Config 彙整後送出。
 		add_filter( 'moksa_ai_abilities', [ self::class, 'share_abilities' ] );
 		add_filter( 'moksa_ai_destructive_handlers', [ self::class, 'share_destructive_handlers' ] );

@@ -1954,7 +1954,7 @@ msgstr ""
 #, php-format
 msgid ""
 "These products have had no sales in the last 60 days: %s. You could run "
-"\"20% off specific products\" or \"buy one get one\" for them to drive "
+"\"20%% off specific products\" or \"buy one get one\" for them to drive "
 "sales."
 msgstr ""
 
@@ -5430,4 +5430,127 @@ msgstr ""
 
 #: src/Settings/SettingsScreen.php:542
 msgid "Result"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Settings were not saved: a value was not accepted. Nothing was changed."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Settings saved. Reload the page to see every change."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Reload"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "1 unsaved change"
+msgstr ""
+
+#. translators: %d: number of changed settings that are not saved yet (2 or
+#. more).
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid "%d unsaved changes"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Some values were not accepted. Check the highlighted settings; nothing was "
+"saved."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "These settings were changed by someone else"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"They were saved after you opened this page. Nothing has been saved yet."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "now saved as:"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "replaced by someone else"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Keep my changes"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Use the saved values"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Your login has expired. Log in again, then save; your changes are still on "
+"this page."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Could not save. Check your connection and try again."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Try again"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "This setting cannot be empty."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Choose one of the listed options."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is out of the allowed range."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is too long."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is not in a valid format."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "On"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Off"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "(empty)"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Show recent changes"
+msgstr ""
+
+#. translators: %s: time of day the settings were saved, e.g. 12:03.
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid "Saved · %s"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Loading…"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Could not load this section."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Only administrators can change these."
 msgstr ""

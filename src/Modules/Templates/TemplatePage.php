@@ -367,7 +367,7 @@ final class TemplatePage {
 			. '.moksafocou-tpl-dialog h2{margin:0 0 4px;font-size:17px}'
 			. '.moksafocou-tpl-dialog>.description{margin:0 0 6px;color:#64748b}'
 			. '.moksafocou-tpl-fields .f{margin:16px 0}'
-			// the fix: label is a block with breathing room above the input (was flush).
+			// Label is a block with breathing room above the input.
 			. '.moksafocou-tpl-fields label{display:block;font-weight:600;color:#0f172a;margin-bottom:7px}'
 			. '.moksafocou-tpl-fields input,.moksafocou-tpl-fields textarea{width:100%;box-sizing:border-box}'
 			. '.moksafocou-tpl-fields .unit{color:#64748b;font-weight:400}'

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Settings;
 
+use Moksa\Kit\Admin\Screen as KitScreen;
 use Moksafocou\Mcp\Provider as McpProvider;
 
 use Moksafocou\Plugin;
@@ -30,6 +31,10 @@ final class SettingsScreen {
 	private const CAP   = 'manage_woocommerce';
 	private const NONCE = 'moksafocou_save_settings';
 	public const ACTION = 'moksafocou_save_settings';
+	/** Screen id with moksa-kit (also its JS config key and the form's data-moksa-screen). */
+	public const KIT_ID = 'moksafocou';
+	/** Needed to change which MCP change tools are switched on. */
+	private const MCP_TOOLS_CAP = 'manage_options';
 
 	/** @var array<string,string> redirect query flag => notice text */
 	private const NOTICES = array(
@@ -272,6 +277,7 @@ final class SettingsScreen {
 						'default' => '',
 						'title'   => __( 'Recent changes made over MCP', 'moksa-coupons-for-woocommerce' ),
 						'desc'    => __( 'The latest changes AI tools carried out, or tried to, over MCP. Only a fingerprint of what was sent is kept, never the content.', 'moksa-coupons-for-woocommerce' ),
+						'lazy_cb' => array( self::class, 'mcp_audit_lazy' ),
 					),
 				),
 			),
@@ -300,7 +306,7 @@ final class SettingsScreen {
 		if ( ! str_starts_with( $option, 'moksafocou_' ) || ! str_ends_with( $option, '_enabled' ) ) {
 			return true;
 		}
-		$key     = substr( $option, 12, -8 ); // strip 'moksafocou_' (12) + '_enabled' (8).
+		$key     = substr( $option, strlen( 'moksafocou_' ), -strlen( '_enabled' ) );
 		$modules = Plugin::instance()->modules()->all();
 		return ! isset( $modules[ $key ] ) || class_exists( $modules[ $key ] );
 	}
@@ -326,9 +332,11 @@ final class SettingsScreen {
 		$flag = (string) RedirectNotice::get( 'moksafocou_saved' );
 		if ( isset( self::NOTICES[ $flag ] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'moksa-coupons-for-woocommerce' ) . '</p></div>';
+		} elseif ( 'error' === $flag ) {
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Settings were not saved: a value was not accepted. Nothing was changed.', 'moksa-coupons-for-woocommerce' ) . '</p></div>';
 		}
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-moksa-screen="moksafocou" data-moksa-page="' . esc_attr( $page ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">';
 		echo '<input type="hidden" name="moksafocou_scope" value="' . esc_attr( $page ) . '">';
 		wp_nonce_field( self::NONCE );
@@ -349,8 +357,8 @@ final class SettingsScreen {
 			}
 		}
 
-		// Pill tabs (JS flips [data-pane] visibility; every pane of THIS page stays in the DOM
-		// inside the single form, and handle() saves only this page's fields via moksafocou_scope).
+		// Pill tabs: with JavaScript only the active [data-pane] shows; without it every pane shows. All
+		// panes stay in one form, and handle() saves only this page's fields via moksafocou_scope.
 		if ( count( $tabs ) > 1 ) {
 			echo '<div class="mowp-tabs nav-tab-wrapper">';
 			$first = true;
@@ -364,7 +372,7 @@ final class SettingsScreen {
 
 		$first = true;
 		foreach ( $tabs as $slug => $label ) {
-			echo '<div class="mowp-pane" data-pane="' . esc_attr( $slug ) . '"' . ( $first ? '' : ' style="display:none"' ) . '>';
+			echo '<div class="mowp-pane' . ( $first ? '' : ' is-inactive' ) . '" data-pane="' . esc_attr( $slug ) . '">';
 			foreach ( $by_tab[ $slug ] as $group ) {
 				self::section_card( $group );
 			}
@@ -485,7 +493,10 @@ final class SettingsScreen {
 		if ( 'mcp_tools' === $type ) {
 			self::mcp_tools_field( $id );
 		} elseif ( 'mcp_audit' === $type ) {
-			self::mcp_audit_table();
+			// Read only when opened (moksa-kit loads it over REST).
+			echo '<details class="mowp-lazy" data-moksa-lazy="' . esc_attr( $id ) . '"><summary>'
+				. esc_html__( 'Show recent changes', 'moksa-coupons-for-woocommerce' )
+				. '</summary><div class="mowp-lazy__body"></div></details>';
 		} elseif ( 'select' === $type ) {
 			echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $id ) . '">';
 			$options = is_array( $field['options'] ?? null ) ? $field['options'] : array();
@@ -517,8 +528,12 @@ final class SettingsScreen {
 			echo '<p class="mowp-field__desc">' . esc_html__( 'No change tools are available (requires WordPress 6.9 or later).', 'moksa-coupons-for-woocommerce' ) . '</p>';
 			return;
 		}
-		$picked = (array) get_option( $id, array() );
-		echo '<fieldset class="mowp-checklist">';
+		$picked   = (array) get_option( $id, array() );
+		$can_edit = current_user_can( self::MCP_TOOLS_CAP );
+		if ( ! $can_edit ) {
+			echo '<p class="mowp-field__desc">' . esc_html__( 'Only administrators can change these.', 'moksa-coupons-for-woocommerce' ) . '</p>';
+		}
+		echo '<fieldset class="mowp-checklist"' . disabled( $can_edit, false, false ) . '>';
 		foreach ( $choices as $name => $choice ) {
 			echo '<label class="mowp-checklist__item"><input type="checkbox" name="' . esc_attr( $id ) . '[]" value="' . esc_attr( $name ) . '"'
 				. checked( in_array( $name, $picked, true ), true, false ) . '> '
@@ -526,6 +541,17 @@ final class SettingsScreen {
 				. ' <code>' . esc_html( (string) $choice['capability'] ) . '</code></label><br>';
 		}
 		echo '</fieldset>';
+	}
+
+	/**
+	 * The MCP change log for the settings screen, loaded when its section is opened.
+	 *
+	 * @return array{html:string}
+	 */
+	public static function mcp_audit_lazy(): array {
+		ob_start();
+		self::mcp_audit_table();
+		return array( 'html' => (string) ob_get_clean() );
 	}
 
 	/** The recent MCP changes for this plugin's tools (time, who, tool, result). */
@@ -562,68 +588,154 @@ final class SettingsScreen {
 		if ( ! isset( $pages[ $scope ] ) ) {
 			$scope = 'main';
 		}
-		$scope_tabs = (array) $pages[ $scope ]['tabs'];
 
-		foreach ( self::groups() as $group ) {
-			if ( ! in_array( (string) ( $group['tab'] ?? '' ), $scope_tabs, true ) ) {
-				continue; // Lives on another sub-page → not part of this submit.
+		// Same validation as the REST save (moksa-kit): every value of this page is checked and
+		// nothing is written unless all of them pass.
+		$posted = array();
+		foreach ( KitScreen::writable_ids( self::KIT_ID, $scope ) as $fid ) {
+			if ( ! isset( $_POST[ $fid ] ) ) {
+				continue;
 			}
-			$fields = is_array( $group['fields'] ?? null ) ? $group['fields'] : array();
-			foreach ( $fields as $field ) {
-				$fid  = (string) ( $field['id'] ?? '' );
-				$type = (string) ( $field['type'] ?? 'checkbox' );
-				if ( 'mcp_audit' === $type ) {
-					continue; // Display only.
-				}
-				if ( 'mcp_tools' === $type ) {
-					$picked = ( '' !== $fid && isset( $_POST[ $fid ] ) && is_array( $_POST[ $fid ] ) )
-						? array_map( 'sanitize_text_field', wp_unslash( $_POST[ $fid ] ) )
-						: array();
-					// Only names this build can actually offer; anything else in the POST is dropped.
-					update_option( $fid, array_values( array_intersect( array_keys( McpProvider::destructive_choices() ), $picked ) ), false );
-					continue;
-				}
-				$value = ( '' !== $fid && isset( $_POST[ $fid ] ) ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $fid ] ) ) : null;
-				self::save_field( $field, $value );
-			}
+			$posted[ $fid ] = is_array( $_POST[ $fid ] )
+				? array_map( 'sanitize_text_field', wp_unslash( $_POST[ $fid ] ) )
+				: sanitize_text_field( wp_unslash( (string) $_POST[ $fid ] ) );
 		}
+		$result = KitScreen::save_posted( self::KIT_ID, $scope, $posted );
 
-		wp_safe_redirect( RedirectNotice::url( array( 'moksafocou_saved' => '1' ), self::page_url( $scope ) ) );
+		wp_safe_redirect( RedirectNotice::url( array( 'moksafocou_saved' => is_wp_error( $result ) ? 'error' : '1' ), self::page_url( $scope ) ) );
 		exit;
 	}
 
 	/**
-	 * @param array<string,mixed> $field
-	 * @param string|null         $value Submitted, already-sanitized value for this field (null if absent from POST).
+	 * Register this screen with moksa-kit: REST save of changed fields only, first-paint preload,
+	 * unsaved-change tracking. The form above still works without JavaScript.
 	 */
-	private static function save_field( array $field, ?string $value ): void {
-		$id   = (string) ( $field['id'] ?? '' );
-		$type = (string) ( $field['type'] ?? 'checkbox' );
-		if ( '' === $id ) {
-			return;
-		}
+	public static function register_kit(): void {
+		KitScreen::register(
+			array(
+				'api'        => 1,
+				'id'         => self::KIT_ID,
+				'prefix'     => 'moksafocou_',
+				'rest_ns'    => 'moksafocou/v1',
+				'capability' => self::CAP,
+				'pages'      => array_keys( self::pages() ),
+				'fields'     => array( self::class, 'kit_fields' ),
+				'current'    => array( self::class, 'current_page' ),
+				'messages'   => self::kit_messages(),
+			)
+		);
+	}
 
-		if ( 'checkbox' === $type ) {
-			// Unchecked boxes are absent from POST (value null) → store 'no'.
-			update_option( $id, 'yes' === $value ? 'yes' : 'no' );
-			return;
+	/**
+	 * The fields of one sub-page, in the shape moksa-kit reads. Fields of modules missing from this
+	 * build are left out, exactly as the screen leaves them out.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function kit_fields( string $page ): array {
+		$pages = self::pages();
+		if ( ! isset( $pages[ $page ] ) ) {
+			return array();
 		}
-
-		$raw = (string) ( $value ?? '' );
-
-		if ( 'select' === $type ) {
-			$options = is_array( $field['options'] ?? null ) ? $field['options'] : array();
-			$clean   = array_key_exists( $raw, $options ) ? $raw : (string) ( $field['default'] ?? '' );
-			update_option( $id, $clean );
-			return;
+		$tabs = (array) $pages[ $page ]['tabs'];
+		$out  = array();
+		foreach ( self::groups() as $group ) {
+			if ( ! in_array( (string) ( $group['tab'] ?? '' ), $tabs, true ) ) {
+				continue;
+			}
+			foreach ( (array) ( $group['fields'] ?? array() ) as $field ) {
+				$id = (string) ( $field['id'] ?? '' );
+				if ( '' === $id || ! self::module_available( $id ) ) {
+					continue;
+				}
+				$type = (string) ( $field['type'] ?? 'checkbox' );
+				if ( 'mcp_tools' === $type ) {
+					$field['type']       = 'multiselect';
+					$field['options_cb'] = array( self::class, 'mcp_tool_options' );
+					$field['autoload']   = false;
+					// Which change tools AI may use over MCP is the site owner's call.
+					$field['cap'] = self::MCP_TOOLS_CAP;
+				}
+				// A module switch changes menus and screens: the page has to reload to show them.
+				if ( 'checkbox' === $type && str_ends_with( $id, '_enabled' ) ) {
+					$field['after_save'] = 'reload';
+				}
+				$out[] = $field;
+			}
 		}
+		return $out;
+	}
 
-		// text
-		$clean = ( 'slug' === ( $field['sanitize'] ?? '' ) ) ? sanitize_title( $raw ) : sanitize_text_field( $raw );
-		if ( '' === $clean ) {
-			$clean = (string) ( $field['default'] ?? '' );
+	/**
+	 * Destructive MCP tools this build can offer (name => label).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function mcp_tool_options(): array {
+		$out = array();
+		foreach ( McpProvider::destructive_choices() as $name => $choice ) {
+			$out[ (string) $name ] = (string) ( $choice['label'] ?? $name );
 		}
-		update_option( $id, $clean );
+		return $out;
+	}
+
+	/** Sub-page key of the admin screen being shown, '' when it is not one of ours. */
+	public static function current_page(): string {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen ) {
+			return '';
+		}
+		$id    = (string) $screen->id;
+		$pages = self::pages();
+		// Longest slug first: the main slug is a prefix of the others.
+		uasort( $pages, static fn( array $a, array $b ): int => strlen( (string) $b['slug'] ) <=> strlen( (string) $a['slug'] ) );
+		foreach ( $pages as $key => $spec ) {
+			if ( str_ends_with( $id, (string) $spec['slug'] ) ) {
+				return (string) $key;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Sentences the settings screen script shows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function kit_messages(): array {
+		return array(
+			'saved'           => __( 'Settings saved.', 'moksa-coupons-for-woocommerce' ),
+			'saved_reload'    => __( 'Settings saved. Reload the page to see every change.', 'moksa-coupons-for-woocommerce' ),
+			'reload'          => __( 'Reload', 'moksa-coupons-for-woocommerce' ),
+			'unsaved_one'     => __( '1 unsaved change', 'moksa-coupons-for-woocommerce' ),
+			/* translators: %d: number of changed settings that are not saved yet (2 or more). */
+			'unsaved_many'    => __( '%d unsaved changes', 'moksa-coupons-for-woocommerce' ),
+			'invalid'         => __( 'Some values were not accepted. Check the highlighted settings; nothing was saved.', 'moksa-coupons-for-woocommerce' ),
+			'conflict_title'  => __( 'These settings were changed by someone else', 'moksa-coupons-for-woocommerce' ),
+			'conflict_desc'   => __( 'They were saved after you opened this page. Nothing has been saved yet.', 'moksa-coupons-for-woocommerce' ),
+			'theirs'          => __( 'now saved as:', 'moksa-coupons-for-woocommerce' ),
+			'on'              => __( 'On', 'moksa-coupons-for-woocommerce' ),
+			'off'             => __( 'Off', 'moksa-coupons-for-woocommerce' ),
+			'empty'           => __( '(empty)', 'moksa-coupons-for-woocommerce' ),
+			'secret_changed'  => __( 'replaced by someone else', 'moksa-coupons-for-woocommerce' ),
+			'use_mine'        => __( 'Keep my changes', 'moksa-coupons-for-woocommerce' ),
+			'use_theirs'      => __( 'Use the saved values', 'moksa-coupons-for-woocommerce' ),
+			'cancel'          => __( 'Cancel', 'moksa-coupons-for-woocommerce' ),
+			'session_expired' => __( 'Your login has expired. Log in again, then save; your changes are still on this page.', 'moksa-coupons-for-woocommerce' ),
+			'network_error'   => __( 'Could not save. Check your connection and try again.', 'moksa-coupons-for-woocommerce' ),
+			'retry'           => __( 'Try again', 'moksa-coupons-for-woocommerce' ),
+			/* translators: %s: time of day the settings were saved, e.g. 12:03. */
+			'saved_at'        => __( 'Saved · %s', 'moksa-coupons-for-woocommerce' ),
+			'loading'         => __( 'Loading…', 'moksa-coupons-for-woocommerce' ),
+			'load_failed'     => __( 'Could not load this section.', 'moksa-coupons-for-woocommerce' ),
+			'errors'          => array(
+				'required'       => __( 'This setting cannot be empty.', 'moksa-coupons-for-woocommerce' ),
+				'invalid_choice' => __( 'Choose one of the listed options.', 'moksa-coupons-for-woocommerce' ),
+				'out_of_range'   => __( 'The value is out of the allowed range.', 'moksa-coupons-for-woocommerce' ),
+				'too_long'       => __( 'The value is too long.', 'moksa-coupons-for-woocommerce' ),
+				'bad_format'     => __( 'The value is not in a valid format.', 'moksa-coupons-for-woocommerce' ),
+			),
+		);
 	}
 
 	/** Enqueue the shared Moksa settings-UI CSS + behaviour JS on this page (no raw <style>/<script>). */

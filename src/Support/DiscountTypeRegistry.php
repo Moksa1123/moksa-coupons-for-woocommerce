@@ -7,12 +7,10 @@ namespace Moksafocou\Support;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The single registry of every moksafocou-aware coupon discount type. Slug, the three
- * display labels, and the "special-price" flag used to live in five hand-kept places
- * (CouponType, CouponCard::badge, SpecialPriceTypes::TYPES and each module's
- * Type::add_type) which drifted apart — e.g. the BOGO editor label read 'Buy X Get Y (BOGO)'
- * while its card badge read 'Buy X Get Y'. Everything now reads from definitions() here, so a
- * type is described in exactly one row.
+ * The single registry of every moksafocou-aware coupon discount type: slug, the three
+ * display labels, and the "special-price" flag. CouponType, CouponCard::badge,
+ * SpecialPriceTypes::TYPES and each module's Type::add_type all read from definitions() here,
+ * so a type is described in exactly one row and its labels cannot drift apart.
  *
  * Three label contexts are intentionally distinct (a row may differ in each):
  *  - label : the customer/report label (cards' long form, reports, emails).

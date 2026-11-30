@@ -9,11 +9,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The block cart and checkout's view of tiered coupons.
  *
- * The block cart is WooCommerce's default and fires none of the classic totals hooks the nudge
- * was attached to, so on most shops the "spend NT$X more" row simply did not exist — em925 ended
- * up reading wc/store/cart themselves and drawing their own bar. And the Store API's coupon
- * object has no label at all, only a code, so the block checkout showed "−NT$247" against a
- * coupon name with no hint of which tier produced it.
+ * The block cart is WooCommerce's default and fires none of the classic totals hooks, so the
+ * "spend NT$X more" row cannot be drawn from those. And the Store API's coupon object has no
+ * label at all, only a code, so the block checkout would show "−NT$247" against a coupon name
+ * with no hint of which tier produced it.
  *
  * This puts {@see State} into the cart response under extensions.moksafocou, and registers the
  * script that renders it through WooCommerce Blocks' own extension points rather than by reaching
@@ -21,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class StoreApi {
 
-	public const NAMESPACE = 'moksafocou';
+	public const EXTENSION_NAMESPACE = 'moksafocou';
 
 	private static bool $nudge = true;
 	private static bool $label = true;
@@ -56,7 +55,7 @@ final class StoreApi {
 		woocommerce_store_api_register_endpoint_data(
 			array(
 				'endpoint'        => 'cart',
-				'namespace'       => self::NAMESPACE,
+				'namespace'       => self::EXTENSION_NAMESPACE,
 				'data_callback'   => array( self::class, 'data' ),
 				'schema_callback' => array( self::class, 'schema' ),
 				'schema_type'     => ARRAY_A,

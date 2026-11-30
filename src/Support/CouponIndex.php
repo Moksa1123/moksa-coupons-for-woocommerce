@@ -12,8 +12,8 @@ defined( 'ABSPATH' ) || exit;
  * Lookup index for coupons, kept in a private taxonomy.
  *
  * Questions like "which coupons are auto-applied", "which coupon owns the URL code summer" or
- * "which coupons belong to customer 12" used to be meta queries over every coupon. This index
- * answers them from term relationships instead (the same approach as mowp's order-number index):
+ * "which coupons belong to customer 12" would otherwise be meta queries over every coupon. This
+ * index answers them from term relationships instead (the same approach as mowp's order-number index):
  *
  * - one term per fact, named "{field}:{value}", e.g. url_slug:summer, owner:12, discount_type:percent;
  *   an email restriction is stored as a hash ("email:<sha256>"), never as the address itself;

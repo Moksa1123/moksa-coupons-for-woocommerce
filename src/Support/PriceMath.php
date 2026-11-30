@@ -8,8 +8,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Pure per-unit discount math shared by the set_price mechanics (BOGO / Nth-item / Mix & Match).
- * The per-unit reward discount and the blended line price were copy-pasted byte-for-byte into each
- * module's Calc; they live here once so a clamp or rounding fix lands everywhere. No WooCommerce,
+ * The per-unit reward discount and the blended line price live here once, so every module's Calc
+ * clamps and rounds the same way. No WooCommerce,
  * fully unit-testable.
  */
 final class PriceMath {

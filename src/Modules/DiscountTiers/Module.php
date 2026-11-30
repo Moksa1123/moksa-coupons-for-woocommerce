@@ -37,9 +37,9 @@ final class Module extends AbstractModule {
 		Engine::boot();
 
 		/**
-		 * Two independent switches, each covering the classic AND the block cart / checkout. They
-		 * were one in 1.2.0, so a shop with its own "spend more" bar (em925) could not hide our
-		 * nudge without also losing the tier on the coupon line.
+		 * Two independent switches, each covering the classic AND the block cart / checkout, so a
+		 * shop with its own "spend more" bar can hide our nudge without also losing the tier on the
+		 * coupon line.
 		 *
 		 * Filter moksafocou_tiers_show_nudge:    the "add NT$X more to upgrade" row and bar.
 		 * Filter moksafocou_tiers_label_current: the current tier on the coupon line ("（82 折）").

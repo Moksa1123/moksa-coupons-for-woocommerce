@@ -219,7 +219,7 @@ final class TiersTest extends TestCase {
 	 * Per-tier date windows
 	 * ------------------------------------------------------------------ */
 
-	/** em925's opening ladder: the NT$0 tier until 31 Dec, its NT$599 replacement from 1 Jan. */
+	/** An opening-campaign ladder: the NT$0 tier until 31 Dec, its NT$599 replacement from 1 Jan. */
 	private function festival(): array {
 		return Tiers::parse(
 			array(

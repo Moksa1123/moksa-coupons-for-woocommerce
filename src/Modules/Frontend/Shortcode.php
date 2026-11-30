@@ -58,7 +58,7 @@ final class Shortcode {
 		wp_enqueue_script( self::HANDLE );
 
 		// The card wall is identical for every visitor → serve from cache when warm,
-		// skipping the meta_query + N WC_Coupon loads + per-card work entirely. Bypass the
+		// skipping the meta_query + N WC_Coupon loads + per-card work entirely. Skip the
 		// cache when a multi-currency switcher filters the currency per request (the cards
 		// embed wc_price() markup, which would otherwise be frozen to one currency).
 		$cacheable = ! has_filter( 'woocommerce_currency' );

@@ -1,8 +1,8 @@
 <?php
 /**
- * Shared moksa-ai SchemaCompat (1.3.10): list-valued "type" is collapsed only in the input_schema of
+ * Shared moksa-ai SchemaCompat: list-valued "type" is collapsed only in the input_schema of
  * Moksa's own abilities. Other plugins' abilities and every output_schema are left exactly as
- * declared (a multi-type output collapsed to "string" broke Novamira's execute-ability).
+ * declared (a multi-type output collapsed to "string" makes WordPress reject a tool that returns an object).
  *
  * @package Moksafocou\Tests
  */

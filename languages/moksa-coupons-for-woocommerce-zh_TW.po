@@ -3445,7 +3445,7 @@ msgstr "這些券碼不可與此券一起使用(不論是否勾選「不可並�
 
 msgid ""
 "These products have had no sales in the last 60 days: %s. You could run "
-"\"20% off specific products\" or \"buy one get one\" for them to drive "
+"\"20%% off specific products\" or \"buy one get one\" for them to drive "
 "sales."
 msgstr "這些商品近 60 天沒有銷售:%s。可針對它們做「指定商品 8 折」或「買一送一」帶動。"
 
@@ -4137,3 +4137,166 @@ msgstr "工具"
 
 msgid "Result"
 msgstr "結果"
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Settings were not saved: a value was not accepted. Nothing was changed."
+msgstr "設定沒有儲存：有一個值不被接受，所有設定都維持原樣。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Settings saved. Reload the page to see every change."
+msgstr "設定已儲存。重新整理頁面後才會看到所有變更。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Reload"
+msgstr "重新整理"
+
+#: src/Settings/SettingsScreen.php
+msgid "1 unsaved change"
+msgstr "1 項變更尚未儲存"
+
+#. translators: %d: number of changed settings that are not saved yet (2 or
+#. more).
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid "%d unsaved changes"
+msgstr "%d 項變更尚未儲存"
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Some values were not accepted. Check the highlighted settings; nothing was "
+"saved."
+msgstr "有些值不被接受，請檢查標示的設定；這次沒有儲存任何變更。"
+
+#: src/Settings/SettingsScreen.php
+msgid "These settings were changed by someone else"
+msgstr "這些設定剛被其他人改過"
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"They were saved after you opened this page. Nothing has been saved yet."
+msgstr "其他人在你開啟這個頁面之後儲存了這些設定，你的變更還沒有儲存。"
+
+#: src/Settings/SettingsScreen.php
+msgid "now saved as:"
+msgstr "目前儲存的值："
+
+#: src/Settings/SettingsScreen.php
+msgid "replaced by someone else"
+msgstr "已被其他人更換"
+
+#: src/Settings/SettingsScreen.php
+msgid "Keep my changes"
+msgstr "保留我的變更"
+
+#: src/Settings/SettingsScreen.php
+msgid "Use the saved values"
+msgstr "改用已儲存的值"
+
+#: src/Settings/SettingsScreen.php
+msgid ""
+"Your login has expired. Log in again, then save; your changes are still on "
+"this page."
+msgstr "登入已逾時。請重新登入後再儲存，你的變更還留在這個頁面上。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Could not save. Check your connection and try again."
+msgstr "無法儲存，請檢查網路連線後再試一次。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Try again"
+msgstr "再試一次"
+
+#: src/Settings/SettingsScreen.php
+msgid "This setting cannot be empty."
+msgstr "這個設定不能空白。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Choose one of the listed options."
+msgstr "請從列出的選項中選擇。"
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is out of the allowed range."
+msgstr "數值超出允許的範圍。"
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is too long."
+msgstr "內容太長。"
+
+#: src/Settings/SettingsScreen.php
+msgid "The value is not in a valid format."
+msgstr "格式不正確。"
+
+#: src/Settings/SettingsScreen.php
+msgid "On"
+msgstr "開啟"
+
+#: src/Settings/SettingsScreen.php
+msgid "Off"
+msgstr "關閉"
+
+#: src/Settings/SettingsScreen.php
+msgid "(empty)"
+msgstr "（空白）"
+
+#: src/Settings/SettingsScreen.php
+msgid "Show recent changes"
+msgstr "顯示最近的變更"
+
+#. translators: %s: time of day the settings were saved, e.g. 12:03.
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid "Saved · %s"
+msgstr "已儲存 · %s"
+
+#: src/Settings/SettingsScreen.php
+msgid "Loading…"
+msgstr "載入中…"
+
+#: src/Settings/SettingsScreen.php
+msgid "Could not load this section."
+msgstr "這一區無法載入。"
+
+#: src/Settings/SettingsScreen.php
+msgid "Only administrators can change these."
+msgstr "只有管理員可以變更這些設定。"
+
+#. Plugin Name of the plugin
+#: moksafocou.php
+msgid "Moksa Coupons for WooCommerce"
+msgstr "Moksa Coupons for WooCommerce"
+
+#. Plugin URI of the plugin
+#: moksafocou.php
+msgid "https://moksaweb.com/moksafocou"
+msgstr "https://moksaweb.com/moksafocou"
+
+#. Description of the plugin
+#: moksafocou.php
+msgid ""
+"AI-powered WooCommerce coupon toolkit. Create coupons with natural language,"
+" plus BOGO, cart conditions, role restrictions, scheduling and URL coupons. "
+"Exposes coupon abilities to the WordPress Abilities API, AI Client and MCP."
+msgstr ""
+"以 AI 驅動的 WooCommerce 優惠券工具。可用自然語言建立優惠券，另有買 X 送 "
+"Y、購物車條件、角色限制、排程與網址優惠券，並把優惠券能力提供給 WordPress Abilities API、AI Client 與 MCP。"
+
+#. Author of the plugin
+#: moksafocou.php
+msgid "MoksaWeb"
+msgstr "MoksaWeb"
+
+#. Author URI of the plugin
+#: moksafocou.php
+msgid "https://moksaweb.com/"
+msgstr "https://moksaweb.com/"
+
+#: src/Modules/Frontend/blocks/coupon-cards/block.json
+msgctxt "block keyword"
+msgid "coupon"
+msgstr "優惠券"
+
+#: src/Modules/Frontend/blocks/coupon-cards/block.json
+msgctxt "block keyword"
+msgid "moksafocou"
+msgstr "moksafocou"

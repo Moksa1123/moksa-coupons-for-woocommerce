@@ -19,8 +19,7 @@ defined( 'ABSPATH' ) || exit;
 
 // Bump this string when shipping a newer bundled copy. Highest version wins the election.
 $GLOBALS['moksa_mcp_pool'][] = array(
-	// 1.0.0:全站單一 MCP 入口 moksa/v1/mcp、破壞性工具兩段式、呼叫守門與稽核紀錄.
-	'version' => '1.0.0',
+	'version' => '1.1.2',
 	'dir'     => __DIR__,
 );
 

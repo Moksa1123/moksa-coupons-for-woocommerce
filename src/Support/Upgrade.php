@@ -60,7 +60,7 @@ final class Upgrade {
 			CouponIndex::start_rebuild();
 		}
 		delete_option( 'moksafocou_autoapply_ids' );
-		// Cached coupon-card HTML from 1.2.1 may list personal coupons; rebuild it.
+		// Cached coupon-card HTML may have been rendered under different listing rules; rebuild it.
 		\Moksafocou\Modules\Frontend\CardsCache::flush();
 	}
 }

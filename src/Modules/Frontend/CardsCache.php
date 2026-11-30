@@ -10,8 +10,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Transient cache for the public [moksafocou_coupons] card wall. The rendered HTML is
- * the same for every visitor (no per-user data), so a page view that previously ran a
- * meta_query + N WC_Coupon loads + per-card work now returns a single cached string.
+ * the same for every visitor (no per-user data), so a warm page view returns a single cached
+ * string instead of running a meta_query + N WC_Coupon loads + per-card work.
  *
  * Correctness:
  *  - Content changes flush the cache via a version counter (so every cached limit-variant

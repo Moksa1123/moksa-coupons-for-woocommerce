@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * Shared capability constant + "forbidden" error for the coupon operation classes (CouponOps,
  * BogoOps, SendOps). Each guarded method still performs its own current_user_can( self::CAP )
  * check — that defence-in-depth is intentional and stays per-method — but the capability name
- * and the WP_Error it returns now live in one place. Trait constants (PHP 8.2+) are exposed on
+ * and the WP_Error it returns live in one place. Trait constants (PHP 8.2+) are exposed on
  * the using class, so existing CouponOps::CAP / BogoOps::CAP / SendOps::CAP references keep working.
  */
 trait GuardedOps {

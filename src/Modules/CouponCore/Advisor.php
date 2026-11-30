@@ -76,7 +76,7 @@ final class Advisor {
 				'title'   => __( 'Clear out slow-moving products', 'moksa-coupons-for-woocommerce' ),
 				'detail'  => sprintf(
 					/* translators: %s: comma-separated product names. */
-					__( 'These products have had no sales in the last 60 days: %s. You could run "20% off specific products" or "buy one get one" for them to drive sales.', 'moksa-coupons-for-woocommerce' ),
+					__( 'These products have had no sales in the last 60 days: %s. You could run "20%% off specific products" or "buy one get one" for them to drive sales.', 'moksa-coupons-for-woocommerce' ),
 					implode( '、', array_slice( $names, 0, 5 ) )
 				),
 				'suggest' => array(

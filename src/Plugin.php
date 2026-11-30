@@ -90,6 +90,7 @@ final class Plugin {
 		// and — when the independent AdminMenu is off — a fallback menu under WooCommerce
 		// so the toggles stay reachable (you need them to turn the independent menu on).
 		add_action( 'admin_post_' . Settings\SettingsScreen::ACTION, array( Settings\SettingsScreen::class, 'handle' ) );
+		Settings\SettingsScreen::register_kit();
 		add_action( 'admin_enqueue_scripts', array( Settings\SettingsScreen::class, 'enqueue_admin' ) );
 		if ( ! $this->modules->is_enabled( 'adminmenu' ) ) {
 			add_action( 'admin_menu', array( Settings\SettingsScreen::class, 'register_fallback' ) );

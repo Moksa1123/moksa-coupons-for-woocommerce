@@ -43,6 +43,9 @@ final class Provider {
 			'read_resource'        => array( Catalog::class, 'read' ),
 			'prompts'              => array( Catalog::class, 'prompts' ),
 			'get_prompt'           => array( Catalog::class, 'get_prompt' ),
+			// Which abilities we register depends only on the running modules (and this version),
+			// so tools/list can be answered from cache without loading the Abilities registry.
+			'signature'            => implode( ',', \Moksafocou\Plugin::instance()->modules()->booted_keys() ),
 		);
 		return $providers;
 	}

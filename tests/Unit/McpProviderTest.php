@@ -31,6 +31,7 @@ final class McpProviderTest extends TestCase {
 		$this->assertSame( 'moksafocou/', $p['ability_prefix'] );
 		$this->assertSame( array( 'moksafocou/v1', '/mcp' ), $p['legacy_route'], 'old endpoint kept as an alias' );
 		$this->assertTrue( is_callable( $p['destructive_handlers'] ) );
+		$this->assertIsString( $p['signature'], 'signature lets tools/list skip the Abilities registry' );
 	}
 
 	public function test_follows_the_options(): void {

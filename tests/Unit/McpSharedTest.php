@@ -182,6 +182,22 @@ final class McpSharedTest extends TestCase {
 		$this->assertFalse( $this->call( 'demo-picky', array( 'id' => 1 ) )['isError'] );
 	}
 
+	public function test_permission_check_sees_prepared_input_when_available(): void {
+		$ability = new class() {
+			public bool $fails = false;
+			public function prepare_input( $args ) {
+				return $this->fails ? new \WP_Error( 'ability_invalid_input', 'x' ) : array( 'id' => (int) ( $args['id'] ?? 0 ) );
+			}
+			public function check_permissions( $args ) {
+				return is_int( $args['id'] ?? null ) || 'raw' === ( $args['id'] ?? null );
+			}
+		};
+		$this->assertTrue( \Moksa\MCP\Confirm::permitted( $ability, array( 'id' => '3' ) ) );
+		$ability->fails = true;
+		$this->assertTrue( \Moksa\MCP\Confirm::permitted( $ability, array( 'id' => 'raw' ) ) );
+		$this->assertFalse( \Moksa\MCP\Confirm::permitted( $ability, array( 'id' => '3' ) ) );
+	}
+
 	public function test_read_results_are_capped(): void {
 		$this->abilities( 150 );
 		$result = $this->call( 'demo-list-things' );
@@ -278,6 +294,60 @@ final class McpSharedTest extends TestCase {
 		$this->assertContains( 'demo-list-things', $scoped );
 		$this->assertNotContains( 'other-read', $scoped );
 		$this->assertSame( 'demo', $this->rpc( 'initialize', array(), 'demo' )['result']['serverInfo']['name'] );
+	}
+
+	public function test_tools_list_with_a_signature_does_not_load_abilities_when_cached(): void {
+		$this->provider( array( 'signature' => 'core,bogo' ) );
+		$first = $this->tool_names();
+		$this->assertSame( 1, $GLOBALS['__mcp']['loads'], 'a cold cache builds the list once' );
+		$this->assertSame( $first, $this->tool_names() );
+		$this->assertSame( $first, $this->tool_names() );
+		$this->assertSame( 1, $GLOBALS['__mcp']['loads'], 'a warm cache never touches the registry' );
+	}
+
+	public function test_a_new_signature_builds_a_new_list(): void {
+		$this->provider( array( 'signature' => 'core' ) );
+		$this->tool_names();
+		$GLOBALS['__mcp']['abilities'][] = new \McpFakeAbility(
+			'demo/new-module-tool',
+			array( 'annotations' => array( 'readonly' => true ) ),
+			fn( $a ) => 'x'
+		);
+		$this->assertNotContains( 'demo-new-module-tool', $this->tool_names(), 'same signature: cached list' );
+		$this->provider( array( 'signature' => 'core,newmodule' ) );
+		$this->assertContains( 'demo-new-module-tool', $this->tool_names(), 'module switched on: new list' );
+	}
+
+	public function test_without_a_signature_new_abilities_still_show_up(): void {
+		$this->tool_names();
+		$GLOBALS['__mcp']['abilities'][] = new \McpFakeAbility(
+			'demo/late',
+			array( 'annotations' => array( 'readonly' => true ) ),
+			fn( $a ) => 'x'
+		);
+		$this->assertContains( 'demo-late', $this->tool_names() );
+	}
+
+	public function test_a_cached_list_is_still_filtered_per_user(): void {
+		$this->provider( array( 'signature' => 'core' ) );
+		$this->assertContains( 'demo-delete-thing', $this->tool_names() );
+		mcp_stub_caps( array( 'manage_woocommerce' ) );
+		$names = $this->tool_names();
+		$this->assertSame( 1, $GLOBALS['__mcp']['loads'] );
+		$this->assertContains( 'demo-list-things', $names );
+		$this->assertNotContains( 'demo-delete-thing', $names, 'destructive tool needs its own capability' );
+		$this->assertNotContains( 'moksa-apply', $names, 'no destructive tool, no apply tool' );
+	}
+
+	public function test_a_cached_value_of_another_shape_is_rebuilt(): void {
+		$this->provider( array( 'signature' => 'core' ) );
+		$this->tool_names();
+		foreach ( array_keys( $GLOBALS['__mcp']['transients'] ) as $key ) {
+			if ( 0 === strpos( $key, 'moksa_mcp_tools_' ) ) {
+				$GLOBALS['__mcp']['transients'][ $key ] = array( 'demo-list-things' => array( 'name' => 'demo-list-things' ) );
+			}
+		}
+		$this->assertContains( 'demo-delete-thing', $this->tool_names() );
 	}
 
 	public function test_disabled_provider_is_invisible(): void {

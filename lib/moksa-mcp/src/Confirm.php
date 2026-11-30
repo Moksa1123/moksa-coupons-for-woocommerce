@@ -193,7 +193,21 @@ final class Confirm {
 	 * @return bool True only when explicitly allowed.
 	 */
 	public static function permitted( $ability, array $args ): bool {
-		$perm = $ability->check_permissions( $args );
+		// When prepare_input() exists (WP 7.2+), execute() prepares input (defaults, schema casting)
+		// before the permission check, and check_permissions() does not. Do the same so the callback
+		// sees what execution will see. Input that cannot be prepared is checked as given.
+		$input = $args;
+		if ( method_exists( $ability, 'prepare_input' ) ) {
+			try {
+				$prepared = $ability->prepare_input( $args );
+			} catch ( \Throwable $e ) {
+				return false;
+			}
+			if ( ! is_wp_error( $prepared ) ) {
+				$input = $prepared;
+			}
+		}
+		$perm = $ability->check_permissions( $input );
 		return true === $perm;
 	}
 
