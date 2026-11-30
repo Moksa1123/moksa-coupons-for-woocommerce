@@ -2,7 +2,7 @@
 Contributors: moksa0923
 Tags: coupons, woocommerce, bogo, cart conditions, ai
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
