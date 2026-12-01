@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,12 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.4.1 =
+* New: a search box on the settings screens finds a setting by name or description, and an "On this page" list jumps to each section.
+* New: each section shows how many of its features are switched on, also while the section is folded.
+* Change: if the settings could not be saved in the background (the save address is unavailable), the screen now saves them the classic way instead of asking you to try again.
+* Change: the shared Moksa settings component is updated to 1.2.2.
 
 = 1.4.0 =
 * New: the settings screens save without reloading the page. Only the settings you changed are sent, a counter shows how many changes are not saved yet, the save button stays in view at the bottom, Ctrl/Cmd+S saves, and the browser warns you before you leave with unsaved changes.
@@ -192,6 +198,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Settings screens get a search box, a section list and per-section on/off counts.
 
 = 1.4.0 =
 Settings save without reloading the page, with an unsaved-changes counter and a warning when someone else changed the same setting.

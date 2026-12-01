@@ -42,7 +42,8 @@
         "platform": {
             "php": "8.2"
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "autoloader-suffix": "moksafocou"
     },
     "minimum-stability": "stable",
     "prefer-stable": true

@@ -341,7 +341,10 @@ final class SettingsScreen {
 		echo '<input type="hidden" name="moksafocou_scope" value="' . esc_attr( $page ) . '">';
 		wp_nonce_field( self::NONCE );
 
-		echo '<div class="mowp-shell" data-ns="moksa-coupons-for-woocommerce">';
+		echo '<div class="mowp-shell" data-ns="moksa-coupons-for-woocommerce"'
+			. ' data-moksa-search="' . esc_attr__( 'Search settings', 'moksa-coupons-for-woocommerce' ) . '"'
+			. ' data-moksa-search-empty="' . esc_attr__( 'No settings match your search.', 'moksa-coupons-for-woocommerce' ) . '"'
+			. ' data-moksa-toc="' . esc_attr__( 'On this page', 'moksa-coupons-for-woocommerce' ) . '">';
 		echo '<div class="mowp-intro"><h1>' . esc_html( (string) $spec['label'] ) . '</h1>'
 			. '<p>' . esc_html( (string) $spec['desc'] ) . '</p></div>';
 
@@ -427,7 +430,11 @@ final class SettingsScreen {
 			}
 		}
 		$collapsed = array_key_exists( 'collapsed', $group ) ? (bool) $group['collapsed'] : ( $value_fields >= 6 );
-		echo '<section class="mowp-section-card' . ( $collapsed ? ' is-collapsed' : '' ) . '" data-key="' . esc_attr( $title ) . '">';
+		// Sections with switches show how many are on, also while folded.
+		/* translators: 1: number of switched-on features in this section, 2: number of features in it. */
+		$status = count( $visible ) > $value_fields ? __( '%1$d of %2$d on', 'moksa-coupons-for-woocommerce' ) : '';
+		echo '<section class="mowp-section-card' . ( $collapsed ? ' is-collapsed' : '' ) . '" data-key="' . esc_attr( $title ) . '"'
+			. ( '' !== $status ? ' data-status-template="' . esc_attr( $status ) . '"' : '' ) . '>';
 		echo '<div class="mowp-section-card__head"><span class="mowp-section-card__title">' . esc_html( $title )
 			. '</span><span class="mowp-section-card__chev" aria-hidden="true"></span></div>';
 		echo '<div class="mowp-section-card__body">';
@@ -593,11 +600,17 @@ final class SettingsScreen {
 		// nothing is written unless all of them pass.
 		$posted = array();
 		foreach ( KitScreen::writable_ids( self::KIT_ID, $scope ) as $fid ) {
+			// Markers the kit reads: a row list shown on the form, a secret to clear.
+			foreach ( array( '__present', '__clear' ) as $marker ) {
+				if ( isset( $_POST[ $fid . $marker ] ) ) {
+					$posted[ $fid . $marker ] = '1';
+				}
+			}
 			if ( ! isset( $_POST[ $fid ] ) ) {
 				continue;
 			}
 			$posted[ $fid ] = is_array( $_POST[ $fid ] )
-				? array_map( 'sanitize_text_field', wp_unslash( $_POST[ $fid ] ) )
+				? map_deep( wp_unslash( $_POST[ $fid ] ), 'sanitize_text_field' )
 				: sanitize_text_field( wp_unslash( (string) $_POST[ $fid ] ) );
 		}
 		$result = KitScreen::save_posted( self::KIT_ID, $scope, $posted );

@@ -5554,3 +5554,94 @@ msgstr ""
 #: src/Settings/SettingsScreen.php
 msgid "Only administrators can change these."
 msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "%1$d of %2$d on"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "Search settings"
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "No settings match your search."
+msgstr ""
+
+#: src/Settings/SettingsScreen.php
+msgid "On this page"
+msgstr ""
+
+#: src/Modules/AutoApply/AutoApplyMeta.php
+msgid ""
+"It has a \"usage limit per user\". Auto-apply happens when the cart opens, "
+"before the shop knows who the customer is, so it cannot check whether this "
+"customer has already used it."
+msgstr ""
+
+#: src/Modules/AutoApply/AutoApplyMeta.php
+msgid ""
+"It is restricted to certain email addresses. The customer's email is not "
+"known until checkout, long after auto-apply has run."
+msgstr ""
+
+#: src/Modules/AutoApply/AutoApplyMeta.php
+msgid ""
+"It has an overall \"usage limit\". Once the limit is reached the coupon stops"
+" being valid, and WooCommerce removes an invalid coupon from the cart with an"
+" error message — which every shopper would see the moment their cart opened."
+msgstr ""
+
+#: src/Modules/AutoApply/Fields.php
+msgid "Ticked, but this coupon will not be applied automatically:"
+msgstr ""
+
+#: src/Modules/AutoApply/Fields.php
+msgid ""
+"Customers can still enter the code by hand. To have it applied automatically,"
+" remove the setting above."
+msgstr ""
+
+#: src/Modules/AutoApply/Fields.php
+msgid ""
+"Saved — but this coupon will not be applied automatically. The reason is "
+"shown under the \"Auto-apply\" box."
+msgstr ""
+
+#: src/Modules/DiscountTiers/Fields.php
+msgid "Dates (optional)"
+msgstr ""
+
+#: src/Modules/DiscountTiers/Fields.php
+msgid ""
+"Dates are optional and inclusive, in the site's timezone. Use them for "
+"campaigns: give an opening-offer tier an end date, and its replacement a "
+"start date of the following day, and the ladder switches over by itself at "
+"midnight with nothing to schedule. A tier outside its dates is ignored — "
+"neither applied nor shown to customers as the next tier to reach."
+msgstr ""
+
+#: src/Modules/DiscountTiers/Fields.php
+msgid "In effect from (blank = always)"
+msgstr ""
+
+#: src/Modules/DiscountTiers/Fields.php
+msgid "In effect until (blank = no end)"
+msgstr ""
+
+#: src/Modules/DiscountTiers/Fields.php
+msgid ""
+"Tiered discount: tier %s ends before it starts, so it will never apply. It "
+"has been saved as entered - check the dates."
+msgstr ""
+
+#: src/Modules/DiscountTiers/Nudge.php
+msgid " (%s)"
+msgstr ""
+
+#: src/Modules/DiscountTiers/State.php
+msgid "upgrade to %s"
+msgstr ""
+
+#: src/Modules/DiscountTiers/StoreApi.php
+msgid "Where the cart stands on each applied tiered coupon."
+msgstr ""

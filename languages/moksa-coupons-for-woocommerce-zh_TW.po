@@ -4300,3 +4300,19 @@ msgstr "優惠券"
 msgctxt "block keyword"
 msgid "moksafocou"
 msgstr "moksafocou"
+
+#: src/Settings/SettingsScreen.php
+msgid "%1$d of %2$d on"
+msgstr "開啟 %1$d／%2$d"
+
+#: src/Settings/SettingsScreen.php
+msgid "Search settings"
+msgstr "搜尋設定"
+
+#: src/Settings/SettingsScreen.php
+msgid "No settings match your search."
+msgstr "找不到符合的設定。"
+
+#: src/Settings/SettingsScreen.php
+msgid "On this page"
+msgstr "這一頁的區塊"

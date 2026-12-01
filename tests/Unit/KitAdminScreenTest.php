@@ -122,7 +122,7 @@ final class KitAdminScreenTest extends TestCase {
 		$this->assertSame( 'display', Field::normalize( array( 'id' => 'a', 'type' => 'mcp_audit' ) )['type'] );
 		$this->assertTrue( Field::normalize( array( 'id' => 'a', 'type' => 'text' ) )['empty_default'] );
 		$this->assertNull( Field::normalize( array( 'type' => 'text' ) ) );
-		$custom = Field::normalize( array( 'id' => 'a', 'type' => 'rows', 'sanitize' => 'strval' ) );
+		$custom = Field::normalize( array( 'id' => 'a', 'type' => 'role_map', 'sanitize' => 'strval' ) );
 		$this->assertSame( 'custom', $custom['type'] );
 	}
 
@@ -500,6 +500,125 @@ final class KitAdminScreenTest extends TestCase {
 		$this->assertStringContainsString( '&lt;b&gt;desc&lt;/b&gt;', $html );
 		$this->assertStringContainsString( 'data-depends="demo_enabled&quot;&gt;&lt;x"', $html );
 		$this->assertStringNotContainsString( 'onclick', $html );
+	}
+
+	/* ---------- rows ---------- */
+
+	private function rows_field( array $extra = array() ): array {
+		return array_merge(
+			array(
+				'id'      => 'a',
+				'type'    => 'rows',
+				'columns' => array(
+					'role' => array(
+						'type'    => 'select',
+						'options' => array(
+							'vip'  => 'VIP',
+							'gold' => 'Gold',
+						),
+					),
+					'rate' => array(
+						'type' => 'number',
+						'min'  => 0,
+						'max'  => 10,
+						'step' => 'any',
+					),
+				),
+			),
+			$extra
+		);
+	}
+
+	public function test_rows_validate_every_cell_and_drop_blank_rows(): void {
+		$out = $this->clean(
+			$this->rows_field(),
+			array(
+				array(
+					'role' => 'vip',
+					'rate' => '1.5',
+				),
+				array(
+					'role' => '',
+					'rate' => '',
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				array(
+					'role' => 'vip',
+					'rate' => 1.5,
+				),
+			),
+			$out['value']
+		);
+		$this->assertSame( 'invalid_choice', $this->clean( $this->rows_field(), array( array( 'role' => 'admin', 'rate' => '1' ) ) )['code'] );
+		$this->assertSame( 'out_of_range', $this->clean( $this->rows_field(), array( array( 'role' => 'vip', 'rate' => '99' ) ) )['code'] );
+		$this->assertSame( 'bad_format', $this->clean( $this->rows_field(), array( array( 'role' => 'vip', 'evil' => '1' ) ) )['code'], 'unknown column' );
+		$this->assertSame( 'bad_format', $this->clean( $this->rows_field(), array( array( 'role' => array( 'x' ) ) ) )['code'] );
+		$this->assertSame( 'too_long', $this->clean( $this->rows_field( array( 'max_rows' => 1 ) ), array( array( 'role' => 'vip' ), array( 'role' => 'gold' ) ) )['code'] );
+	}
+
+	public function test_only_row_lists_may_nest(): void {
+		$shallow = new \ReflectionMethod( \Moksa\Kit\Admin\Rest::class, 'shallow' );
+		$fields  = array(
+			'demo_rows'   => array( 'type' => 'rows' ),
+			'demo_custom' => array( 'type' => 'custom' ),
+		);
+		$this->assertTrue( $shallow->invoke( null, array( 'demo_rows' => array( array( 'a' => '1' ) ) ), $fields ) );
+		$this->assertFalse( $shallow->invoke( null, array( 'demo_custom' => array( array( 'a' => '1' ) ) ), $fields ), 'nested value for a non-row field' );
+		$this->assertFalse( $shallow->invoke( null, array( 'demo_rows' => array( array( 'a' => array( 'x' ) ) ) ), $fields ), 'three levels' );
+	}
+
+	public function test_row_choices_are_resolved_once(): void {
+		$calls = 0;
+		$field = $this->rows_field();
+		unset( $field['columns']['role']['options'] );
+		$field['columns']['role']['options_cb'] = static function () use ( &$calls ): array {
+			++$calls;
+			return array( 'vip' => 'VIP' );
+		};
+		$rows = array_fill( 0, 50, array( 'role' => 'vip', 'rate' => '1' ) );
+		$this->assertTrue( $this->clean( $field, $rows )['ok'] );
+		$this->assertSame( 1, $calls );
+	}
+
+	public function test_classic_post_leaves_a_row_list_the_form_did_not_show(): void {
+		mcp_stub_reset();
+		Screen::register(
+			array(
+				'api'        => 1,
+				'id'         => 'demo4',
+				'prefix'     => 'demo_',
+				'rest_ns'    => 'demo/v1',
+				'capability' => 'manage_woocommerce',
+				'pages'      => array( 'main' ),
+				'fields'     => fn(): array => array( array_merge( $this->rows_field(), array( 'id' => 'demo_rows' ) ) ),
+			)
+		);
+		$GLOBALS['__mcp']['options']['demo_rows'] = array( array( 'role' => 'vip', 'rate' => 2 ) );
+		Screen::save_posted( 'demo4', 'main', array() );
+		$this->assertSame( array( array( 'role' => 'vip', 'rate' => 2 ) ), $GLOBALS['__mcp']['options']['demo_rows'], 'not on the form: untouched' );
+		Screen::save_posted( 'demo4', 'main', array( 'demo_rows__present' => '1' ) );
+		$this->assertSame( array(), $GLOBALS['__mcp']['options']['demo_rows'], 'shown with no rows: emptied' );
+	}
+
+	public function test_rows_field_without_columns_is_refused(): void {
+		$this->assertSame( 'bad_format', $this->clean( array( 'id' => 'a', 'type' => 'rows' ), array() )['code'] );
+	}
+
+	/* ---------- inline / repeater markup ---------- */
+
+	public function test_inline_escapes_words_and_keeps_controls(): void {
+		$html = \Moksa\Kit\SettingsUi::inline( '<b>%1$s</b> points per NT$ %2$s', array( '<input name="x">', '<input name="y">' ) );
+		$this->assertStringContainsString( '&lt;b&gt;<input name="x">&lt;/b&gt; points per NT$ <input name="y">', $html );
+	}
+
+	public function test_repeater_escapes_id_and_label(): void {
+		$html = \Moksa\Kit\SettingsUi::repeater( 'demo_rows"><x', array( '<div class="mowp-repeater__row">r</div>' ), '<div>__i__</div>', '<Add>' );
+		$this->assertStringContainsString( 'data-moksa-rows="demo_rows&quot;&gt;&lt;x"', $html );
+		$this->assertStringContainsString( '&lt;Add&gt;', $html );
+		$this->assertStringContainsString( '<template class="mowp-repeater__tpl"><div>__i__</div></template>', $html );
 	}
 
 	public function test_tokens_include_reduced_motion(): void {
