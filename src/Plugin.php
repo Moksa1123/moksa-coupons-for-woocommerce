@@ -60,6 +60,9 @@ final class Plugin {
 		}
 		$this->booted = true;
 
+		// 自帶的繁中翻譯（官方語言包優先）。放在需求檢查之前：需求不符的提示也要翻好。
+		Support\BundledTranslations::init();
+
 		if ( ! Compatibility\Requirements::met() ) {
 			Compatibility\Requirements::register_admin_notice();
 			return;

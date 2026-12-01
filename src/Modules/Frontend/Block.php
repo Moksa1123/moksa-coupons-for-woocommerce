@@ -42,10 +42,10 @@ final class Block {
 			$ver,
 			true
 		);
-		// Editor script strings: the bundled languages/*.json (scripts/make-json.py) first, then the
-		// language packs from translate.wordpress.org.
+		// Editor script strings: the language pack from translate.wordpress.org first; the bundled
+		// languages/*.json (scripts/make-json.py) fills in what it lacks (Support\BundledTranslations).
 		if ( function_exists( 'wp_set_script_translations' ) ) {
-			wp_set_script_translations( 'moksafocou-coupon-cards-editor', 'moksa-coupons-for-woocommerce', \MOKSAFOCOU_PLUGIN_DIR . 'languages' );
+			wp_set_script_translations( 'moksafocou-coupon-cards-editor', 'moksa-coupons-for-woocommerce' );
 		}
 		register_block_type( $dir, array( 'render_callback' => array( self::class, 'render' ) ) );
 	}

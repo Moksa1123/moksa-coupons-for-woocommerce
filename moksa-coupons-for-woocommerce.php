@@ -3,7 +3,7 @@
  * Plugin Name:        Moksa Coupons for WooCommerce
  * Plugin URI:         https://github.com/Moksa1123/moksa-coupons-for-woocommerce
  * Description:        A free, modular WooCommerce coupon toolkit: BOGO, cart conditions, role limits, scheduling, URL coupons and one-click templates, every feature off by default. Coupon actions are also WordPress Abilities, usable from an optional in-dashboard AI assistant, the REST API and MCP.
- * Version:            1.4.1
+ * Version:            1.4.2
  * Requires at least:  7.0
  * Requires PHP:       8.2
  * Requires Plugins:   woocommerce
@@ -24,7 +24,7 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 /* Constants */
-const MOKSAFOCOU_VERSION    = '1.4.1';
+const MOKSAFOCOU_VERSION    = '1.4.2';
 const MOKSAFOCOU_MIN_PHP    = '8.2';
 const MOKSAFOCOU_MIN_WP     = '7.0';
 const MOKSAFOCOU_MIN_WC     = '10.7';
@@ -117,9 +117,9 @@ add_action(
 );
 
 /*
- * i18n: no manual load_plugin_textdomain() — since WordPress 4.6 translations for a
- * wordpress.org-hosted plugin are loaded just-in-time from translate.wordpress.org, and
- * the textdomain matches the plugin slug. (Plugin Check flags the manual call as discouraged.)
+ * i18n: no manual load_plugin_textdomain(). WordPress loads the translate.wordpress.org language
+ * pack just-in-time; Support\BundledTranslations adds the bundled languages/ files behind it, so
+ * the pack wins and the bundled strings fill in what it lacks (or stand in when there is none).
  */
 
 /*

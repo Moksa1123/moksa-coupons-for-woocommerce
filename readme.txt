@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,13 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.4.2 =
+* Change: when a WordPress.org language pack is installed, strings it has not translated yet are filled in from the bundled Traditional Chinese translation instead of showing in English; the language pack still wins where it has a string. This also applies to the block editor strings.
+* Change: on a settings tab with only one section, the "On this page" list is no longer shown, so the settings use the full width.
+* Change: the save bar at the bottom of the settings screens lines up with the sections above it.
+* Change: the category list on the coupon templates screen has more space between entries, and the hovered entry is easier to see.
+* Change: the shared Moksa settings component is updated to 1.2.3.
 
 = 1.4.1 =
 * New: a search box on the settings screens finds a setting by name or description, and an "On this page" list jumps to each section.
@@ -198,6 +205,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.4.2 =
+Strings missing from the WordPress.org language pack fall back to the bundled Traditional Chinese translation, and the settings screens get tidier spacing.
 
 = 1.4.1 =
 Settings screens get a search box, a section list and per-section on/off counts.

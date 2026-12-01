@@ -340,9 +340,10 @@ final class TemplatePage {
 			. '.moksafocou-tpl-layout{display:flex;gap:20px;align-items:flex-start}'
 			. '.moksafocou-tpl-cats{flex:0 0 180px;position:sticky;top:46px}'
 			. '.moksafocou-tpl-cats ul{margin:0}'
-			. '.moksafocou-tpl-cats li{margin:0}'
-			. '.moksafocou-tpl-cats a{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#2c3338;padding:7px 12px;border-radius:6px;border-left:3px solid transparent}'
-			. '.moksafocou-tpl-cats a:hover{background:#f0f0f1}'
+			. '.moksafocou-tpl-cats li{margin:0 0 4px}'
+			. '.moksafocou-tpl-cats a{position:relative;display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#2c3338;padding:8px 12px;border-radius:6px;border-left:3px solid transparent}'
+			. '.moksafocou-tpl-cats a:hover,.moksafocou-tpl-cats a:focus{z-index:1}'
+			. '.moksafocou-tpl-cats a:hover{background:#fff}'
 			. '.moksafocou-tpl-cats a.current{background:#f0f6fc;border-left-color:#2271b1;color:#0a4b78;font-weight:600}'
 			. '.moksafocou-tpl-cats .count{font-size:11px;color:#64748b;background:#f0f0f1;border-radius:9px;padding:0 7px;min-width:18px;text-align:center}'
 			. '.moksafocou-tpl-cats a.current .count{background:#c5d9ed;color:#0a4b78}'
@@ -377,7 +378,7 @@ final class TemplatePage {
 			. '.moksafocou-tpl-fields .f-check label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500}'
 			. '.moksafocou-tpl-fields .f-check input{width:auto;margin:0}'
 			. '.moksafocou-tpl-actions{margin:6px 0 0}'
-			. '@media(max-width:782px){.moksafocou-tpl-layout{flex-direction:column}.moksafocou-tpl-cats{position:static;flex-basis:auto;width:100%}.moksafocou-tpl-cats ul{display:flex;flex-wrap:wrap;gap:6px}}';
+			. '@media(max-width:782px){.moksafocou-tpl-layout{flex-direction:column}.moksafocou-tpl-cats{position:static;flex-basis:auto;width:100%}.moksafocou-tpl-cats ul{display:flex;flex-wrap:wrap;gap:4px}.moksafocou-tpl-cats li{margin:0}}';
 	}
 
 	/** Enqueue this page's CSS (inline on the core 'common' handle) + the filter/modal JS, screen-gated. */
