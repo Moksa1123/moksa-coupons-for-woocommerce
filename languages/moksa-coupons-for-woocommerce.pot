@@ -5567,10 +5567,6 @@ msgstr ""
 msgid "No settings match your search."
 msgstr ""
 
-#: src/Settings/SettingsScreen.php
-msgid "On this page"
-msgstr ""
-
 #: src/Modules/AutoApply/AutoApplyMeta.php
 msgid ""
 "It has a \"usage limit per user\". Auto-apply happens when the cart opens, "

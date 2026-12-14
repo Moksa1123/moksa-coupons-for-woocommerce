@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.4.2
+Stable tag: 1.4.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,12 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.4.3 =
+* Change: the settings this plugin reads on most pages are loaded together with the other Moksa plugins' settings in one database query, and settings that were never saved are no longer looked up again on every page.
+* Change: the coupon settings screen no longer loads the Command Palette and the block editor scripts it does not use, so it opens with far less JavaScript. Every other admin page keeps them.
+* Change: the "On this page" list is removed from the settings screens; the search box stays.
+* Change: the shared Moksa settings component is updated to 1.3.0.
 
 = 1.4.2 =
 * Change: when a WordPress.org language pack is installed, strings it has not translated yet are filled in from the bundled Traditional Chinese translation instead of showing in English; the language pack still wins where it has a string. This also applies to the block editor strings.
@@ -205,6 +211,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.4.3 =
+Fewer database queries on every admin page and a much lighter coupon settings screen.
 
 = 1.4.2 =
 Strings missing from the WordPress.org language pack fall back to the bundled Traditional Chinese translation, and the settings screens get tidier spacing.

@@ -4312,7 +4312,3 @@ msgstr "搜尋設定"
 #: src/Settings/SettingsScreen.php
 msgid "No settings match your search."
 msgstr "找不到符合的設定。"
-
-#: src/Settings/SettingsScreen.php
-msgid "On this page"
-msgstr "這一頁的區塊"

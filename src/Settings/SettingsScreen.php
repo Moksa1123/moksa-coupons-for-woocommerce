@@ -343,8 +343,7 @@ final class SettingsScreen {
 
 		echo '<div class="mowp-shell" data-ns="moksa-coupons-for-woocommerce"'
 			. ' data-moksa-search="' . esc_attr__( 'Search settings', 'moksa-coupons-for-woocommerce' ) . '"'
-			. ' data-moksa-search-empty="' . esc_attr__( 'No settings match your search.', 'moksa-coupons-for-woocommerce' ) . '"'
-			. ' data-moksa-toc="' . esc_attr__( 'On this page', 'moksa-coupons-for-woocommerce' ) . '">';
+			. ' data-moksa-search-empty="' . esc_attr__( 'No settings match your search.', 'moksa-coupons-for-woocommerce' ) . '">';
 		echo '<div class="mowp-intro"><h1>' . esc_html( (string) $spec['label'] ) . '</h1>'
 			. '<p>' . esc_html( (string) $spec['desc'] ) . '</p></div>';
 

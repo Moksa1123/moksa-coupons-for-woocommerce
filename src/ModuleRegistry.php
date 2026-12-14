@@ -74,6 +74,33 @@ final class ModuleRegistry {
 		return get_option( $option, 'no' ) === 'yes';
 	}
 
+	/**
+	 * Options read on most requests: every module switch plus the few settings the front end and the
+	 * boot path read. Handed to the shared kit so they arrive in one query, including the ones that
+	 * were never saved.
+	 *
+	 * @return string[]
+	 */
+	public static function preload_options(): array {
+		$names = array();
+		foreach ( array_keys( ( new self() )->all() ) as $key ) {
+			$names[] = sprintf( 'moksafocou_%s_enabled', $key );
+		}
+		return array_merge(
+			$names,
+			array(
+				'moksafocou_mcp_server_enabled',
+				'moksafocou_url_endpoint',
+				'moksafocou_url_query_enabled',
+				'moksafocou_url_query_redirect',
+				'moksafocou_cards_ver',
+				'moksafocou_defaults_seeded',
+				'moksafocou_option_registry',
+				'moksafocou_option_registry_backfilled',
+			)
+		);
+	}
+
 	/** @return array<string,class-string<Modules\AbstractModule>> */
 	public function all(): array {
 		return $this->modules;
