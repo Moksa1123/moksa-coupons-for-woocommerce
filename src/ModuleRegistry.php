@@ -97,6 +97,12 @@ final class ModuleRegistry {
 				'moksafocou_defaults_seeded',
 				'moksafocou_option_registry',
 				'moksafocou_option_registry_backfilled',
+				'moksafocou_db_version',
+				'moksafocou_coupon_ix_ready',
+				'moksafocou_coupon_ix_progress',
+				'moksafocou_url_rewrite_version',
+				'_transient_moksafocou_url_flush',
+				'_transient_timeout_moksafocou_url_flush',
 			)
 		);
 	}

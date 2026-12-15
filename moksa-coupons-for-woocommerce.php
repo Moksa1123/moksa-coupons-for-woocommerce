@@ -3,7 +3,7 @@
  * Plugin Name:        Moksa Coupons for WooCommerce
  * Plugin URI:         https://github.com/Moksa1123/moksa-coupons-for-woocommerce
  * Description:        A free, modular WooCommerce coupon toolkit: BOGO, cart conditions, role limits, scheduling, URL coupons and one-click templates, every feature off by default. Coupon actions are also WordPress Abilities, usable from an optional in-dashboard AI assistant, the REST API and MCP.
- * Version:            1.4.3
+ * Version:            1.5.0
  * Requires at least:  7.0
  * Requires PHP:       8.2
  * Requires Plugins:   woocommerce
@@ -24,7 +24,7 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 /* Constants */
-const MOKSAFOCOU_VERSION    = '1.4.3';
+const MOKSAFOCOU_VERSION    = '1.5.0';
 const MOKSAFOCOU_MIN_PHP    = '8.2';
 const MOKSAFOCOU_MIN_WP     = '7.0';
 const MOKSAFOCOU_MIN_WC     = '10.7';
@@ -36,28 +36,23 @@ define( 'MOKSAFOCOU_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'MOKSAFOCOU_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
 /*
- * Autoload — prefer Composer's autoloader (dev / extra deps); otherwise fall back
- * to a built-in PSR-4 autoloader so core coupon features work without Composer.
+ * Autoload: PSR-4 for src/, one class per file, read only when a class is first used. The plugin
+ * has no runtime packages, so no Composer autoloader is shipped.
  */
-$moksafocou_autoload = MOKSAFOCOU_PLUGIN_DIR . 'vendor/autoload.php';
-if ( is_readable( $moksafocou_autoload ) ) {
-	require_once $moksafocou_autoload;
-} else {
-	spl_autoload_register(
-		static function ( string $class_name ): void {
-			$prefix = 'Moksafocou\\';
-			$length = strlen( $prefix );
-			if ( strncmp( $prefix, $class_name, $length ) !== 0 ) {
-				return;
-			}
-			$relative = substr( $class_name, $length );
-			$path     = MOKSAFOCOU_PLUGIN_DIR . 'src/' . str_replace( '\\', '/', $relative ) . '.php';
-			if ( is_readable( $path ) ) {
-				require_once $path;
-			}
+spl_autoload_register(
+	static function ( string $class_name ): void {
+		$prefix = 'Moksafocou\\';
+		$length = strlen( $prefix );
+		if ( strncmp( $prefix, $class_name, $length ) !== 0 ) {
+			return;
 		}
-	);
-}
+		$relative = substr( $class_name, $length );
+		$path     = MOKSAFOCOU_PLUGIN_DIR . 'src/' . str_replace( '\\', '/', $relative ) . '.php';
+		if ( is_readable( $path ) ) {
+			require_once $path;
+		}
+	}
+);
 
 /*
  * Shared Moksa Kit (bundled library; single-instance version election across the suite).

@@ -36,12 +36,21 @@ final class Module extends AbstractModule {
 
 	public function boot(): void {
 		// Enforcement runs on the front-end / checkout for both classic and Block.
-		Validator::boot();
+		add_filter( 'woocommerce_coupon_is_valid', array( Validator::class, 'validate' ), 10, 2 );
+		add_filter( 'woocommerce_coupon_error', array( Validator::class, 'block_error' ), 10, 3 );
+		// Payment-method condition can only be checked at checkout (the gateway is unknown at
+		// cart-apply time): classic posts $data['payment_method']; the Block/Store API builds
+		// the order then runs this before payment is processed.
+		add_action( 'woocommerce_after_checkout_validation', array( Validator::class, 'validate_payment_classic' ), 10, 2 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( Validator::class, 'validate_payment_store' ), 10, 2 );
 
-		if ( is_admin() ) {
-			$fields = new Fields();
-			CouponSections::register( 20, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
-			add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
-		}
+		// Coupon edit screen only (view and save): other admin pages never read the field classes.
+		self::on_coupon_edit(
+			static function (): void {
+				$fields = new Fields();
+				CouponSections::register( 20, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
+				add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
+			}
+		);
 	}
 }

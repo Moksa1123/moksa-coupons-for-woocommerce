@@ -36,11 +36,14 @@ final class Module extends AbstractModule {
 
 		// The auto-apply list comes from Support\CouponIndex, which follows the meta itself.
 
-		if ( is_admin() ) {
-			$fields = new Fields();
-			add_action( 'woocommerce_coupon_options', array( $fields, 'render' ), 10, 2 );
-			add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
-			add_action( 'admin_notices', array( Fields::class, 'notice' ) );
-		}
+		// Coupon edit screen only (view and save): other admin pages never read the field classes.
+		self::on_coupon_edit(
+			static function (): void {
+				$fields = new Fields();
+				add_action( 'woocommerce_coupon_options', array( $fields, 'render' ), 10, 2 );
+				add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
+				add_action( 'admin_notices', array( Fields::class, 'notice' ) );
+			}
+		);
 	}
 }

@@ -20,6 +20,24 @@ abstract class AbstractModule {
 
 	abstract public function boot(): void;
 
+	/**
+	 * Runs $setup on the coupon edit screen only, both when it is shown and when it is saved
+	 * (post.php / post-new.php for shop_coupon). Field classes are then not read on other admin pages.
+	 */
+	protected static function on_coupon_edit( callable $setup ): void {
+		if ( ! is_admin() ) {
+			return;
+		}
+		$run = static function () use ( $setup ): void {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( $screen && 'shop_coupon' === $screen->post_type ) {
+				$setup();
+			}
+		};
+		add_action( 'load-post.php', $run );
+		add_action( 'load-post-new.php', $run );
+	}
+
 	public function name(): string {
 		return ucfirst( str_replace( '_', ' ', $this->slug() ) );
 	}

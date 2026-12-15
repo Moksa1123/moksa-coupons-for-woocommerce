@@ -5,7 +5,6 @@ declare( strict_types=1 );
 namespace Moksafocou\Modules\ExpiryReminder;
 
 use Moksafocou\Modules\AbstractModule;
-use Moksafocou\Support\Cron;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,6 +32,6 @@ final class Module extends AbstractModule {
 	}
 
 	public function boot(): void {
-		add_action( Cron::HOOK, array( Runtime::class, 'run' ) );
+		add_action( 'moksafocou_cron_daily', array( Runtime::class, 'run' ) );
 	}
 }

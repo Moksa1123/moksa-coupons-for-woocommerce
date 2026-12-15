@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.4.3
+Stable tag: 1.5.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,11 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.5.0 =
+* Change: admin and front-end pages that have nothing to do with coupons load far less of this plugin's code. The coupon editor fields, the settings screen, the shortcode and the schedulers are loaded only on the pages that use them.
+* Change: the shared AI assistant and MCP server components are updated (moksa-ai 1.3.15, moksa-mcp 1.1.3) and load their parts only when a request needs them. Admin pages no longer start the WordPress Abilities API just to show the assistant button, so the plugins' ability code is loaded only when the assistant, the REST API or MCP actually uses it. Abilities, MCP tools and the dashboard assistant work as before.
+* Change: the plugin no longer ships an unused Composer autoloader.
 
 = 1.4.3 =
 * Change: the settings this plugin reads on most pages are loaded together with the other Moksa plugins' settings in one database query, and settings that were never saved are no longer looked up again on every page.
@@ -211,6 +216,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Much less code is loaded on pages that are not about coupons.
 
 = 1.4.3 =
 Fewer database queries on every admin page and a much lighter coupon settings screen.

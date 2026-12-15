@@ -26,17 +26,6 @@ final class CardsCache {
 	private const PREFIX     = 'moksafocou_cards_';
 	private const VER_OPTION = 'moksafocou_cards_ver';
 
-	/**
-	 * Site options that change the apply links baked into every card (the URL-coupon
-	 * module toggle, the pretty endpoint slug, and the query-string fallback toggle).
-	 * Changing any of these must invalidate the cache or stale links would persist.
-	 */
-	private const URL_OPTIONS = array(
-		'moksafocou_url_enabled',
-		'moksafocou_url_endpoint',
-		'moksafocou_url_query_enabled',
-	);
-
 	/** Ceiling so an edit that somehow skips every flush hook can't go stale forever. */
 	private const MAX_TTL = 6 * HOUR_IN_SECONDS;
 	/** Floor so a coupon expiring imminently doesn't cause cache stampede churn. */
@@ -48,22 +37,6 @@ final class CardsCache {
 	 * @var int|null
 	 */
 	private static ?int $version = null;
-
-	/** Hook flush-on-change. Called from the Frontend module boot (cache only lives then). */
-	public static function register(): void {
-		add_action( 'save_post_shop_coupon', array( self::class, 'flush' ) );
-		add_action( 'trashed_post', array( self::class, 'flush_for_post' ) );
-		add_action( 'untrashed_post', array( self::class, 'flush_for_post' ) );
-		add_action( 'deleted_post', array( self::class, 'flush_for_post' ) );
-		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
-			add_action( $hook, array( self::class, 'on_meta_change' ), 10, 3 );
-		}
-		// The apply link in each card depends on these site options → flush when they change.
-		foreach ( self::URL_OPTIONS as $option ) {
-			add_action( 'add_option_' . $option, array( self::class, 'flush' ) );
-			add_action( 'update_option_' . $option, array( self::class, 'flush' ) );
-		}
-	}
 
 	public static function get( int $limit ): ?string {
 		$value = get_transient( self::key( $limit ) );

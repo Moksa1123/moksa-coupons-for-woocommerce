@@ -451,11 +451,6 @@ final class CouponSettings {
 
 	/* ---------------- REST field registration ---------------- */
 
-	/** Always-on: hook the grouped field onto the WooCommerce coupon REST resource. */
-	public static function register(): void {
-		add_action( 'rest_api_init', array( self::class, 'register_rest_field' ) );
-	}
-
 	public static function register_rest_field(): void {
 		if ( ! function_exists( 'register_rest_field' ) ) {
 			return;

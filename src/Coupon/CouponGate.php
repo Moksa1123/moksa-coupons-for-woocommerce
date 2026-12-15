@@ -22,11 +22,6 @@ final class CouponGate {
 	/** @var array<int,string> Custom block reason per coupon id, for the Block error filter. */
 	private static array $last_error = array();
 
-	public static function register(): void {
-		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'gate' ), 9, 2 );
-		add_filter( 'woocommerce_coupon_error', array( self::class, 'block_error' ), 9, 3 );
-	}
-
 	/**
 	 * @param mixed $valid  WC's prior validity result.
 	 * @param mixed $coupon WC_Coupon.

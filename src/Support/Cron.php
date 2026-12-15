@@ -21,10 +21,6 @@ final class Cron {
 	/** Action fired hourly; for time-sensitive work like cart recovery. */
 	public const HOURLY = 'moksafocou_cron_hourly';
 
-	public static function register(): void {
-		add_action( 'init', array( self::class, 'ensure_scheduled' ) );
-	}
-
 	/** Schedule the events if they aren't already queued. */
 	public static function ensure_scheduled(): void {
 		if ( ! wp_next_scheduled( self::HOOK ) ) {

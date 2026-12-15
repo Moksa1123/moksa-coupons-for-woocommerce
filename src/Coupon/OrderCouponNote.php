@@ -26,11 +26,6 @@ final class OrderCouponNote {
 	/** Guard so the note is written once per order. */
 	private const DONE_META = '_moksafocou_effect_note_added';
 
-	public static function register(): void {
-		add_action( 'woocommerce_checkout_order_processed', array( self::class, 'on_classic' ), 20, 1 );
-		add_action( 'woocommerce_store_api_checkout_order_processed', array( self::class, 'on_block' ), 20, 1 );
-	}
-
 	/**
 	 * @param mixed $order_id
 	 */

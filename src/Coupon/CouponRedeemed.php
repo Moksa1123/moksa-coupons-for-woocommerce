@@ -25,11 +25,6 @@ final class CouponRedeemed {
 	/** Guard so the event fires once per order even though both status hooks run. */
 	private const DONE_META = '_moksafocou_redeemed_fired';
 
-	public static function register(): void {
-		add_action( 'woocommerce_order_status_completed', array( self::class, 'fire' ), 20, 1 );
-		add_action( 'woocommerce_order_status_processing', array( self::class, 'fire' ), 20, 1 );
-	}
-
 	/**
 	 * @param mixed $order_id Order id from the status hook.
 	 */

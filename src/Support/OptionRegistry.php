@@ -26,11 +26,6 @@ final class OptionRegistry {
 	/** Current prefix, plus the pre-rename one still found on older sites. */
 	private const PREFIXES = array( 'moksafocou_', 'moforcoupon_' );
 
-	public static function boot(): void {
-		add_action( 'added_option', array( self::class, 'track' ) );
-		add_action( 'init', array( self::class, 'maybe_backfill' ), 20 );
-	}
-
 	/**
 	 * Record a newly added option when it is ours.
 	 *

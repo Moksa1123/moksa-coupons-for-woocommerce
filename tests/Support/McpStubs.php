@@ -24,6 +24,9 @@ function mcp_stub_reset(): void {
 		'caps'       => array(),
 		'abilities'  => array(),
 		'loads'      => 0,
+		'did'        => array(),
+		'current'    => '',
+		'reads'      => 0,
 	);
 }
 mcp_stub_reset();
@@ -211,6 +214,23 @@ if ( ! function_exists( 'do_action' ) ) {
 		$GLOBALS['__mcp']['actions'][] = array_merge( array( $hook ), $args );
 	}
 }
+// WordPress 7.0 AI Client entry point: only its presence is checked.
+if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
+	function wp_ai_client_prompt( ...$args ) {
+		return null;
+	}
+}
+// did_action() counts come from $GLOBALS['__mcp']['did'] (hook => count); current_action() from 'current'.
+if ( ! function_exists( 'did_action' ) ) {
+	function did_action( string $hook ): int {
+		return (int) ( $GLOBALS['__mcp']['did'][ $hook ] ?? 0 );
+	}
+}
+if ( ! function_exists( 'current_action' ) ) {
+	function current_action() {
+		return '' === $GLOBALS['__mcp']['current'] ? false : $GLOBALS['__mcp']['current'];
+	}
+}
 if ( ! function_exists( 'rest_ensure_response' ) ) {
 	function rest_ensure_response( $response ) {
 		return $response instanceof WP_REST_Response ? $response : new WP_REST_Response( $response );
@@ -220,6 +240,7 @@ if ( ! function_exists( 'wp_get_ability' ) ) {
 	// Registered abilities come from $GLOBALS['__ai_abilities'] (name => double) when a test sets it;
 	// otherwise every name counts as registered, so tests that never set it see no filtering.
 	function wp_get_ability( string $name ) {
+		++$GLOBALS['__mcp']['reads'];
 		if ( ! isset( $GLOBALS['__ai_abilities'] ) ) {
 			return new stdClass();
 		}

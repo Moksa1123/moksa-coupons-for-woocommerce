@@ -37,7 +37,15 @@ final class Module extends AbstractModule {
 		add_action( 'admin_post_moksafocou_apply_template', array( TemplatePage::class, 'handle' ) );
 
 		if ( is_admin() ) {
-			add_action( 'admin_enqueue_scripts', array( TemplatePage::class, 'enqueue_admin' ) );
+			add_action(
+				'admin_enqueue_scripts',
+				static function ( $hook = '' ): void {
+					// The page hook names the template page; other admin pages skip the class.
+					if ( str_contains( (string) $hook, 'moksafocou-templates' ) ) {
+						TemplatePage::enqueue_admin( (string) $hook );
+					}
+				}
+			);
 			if ( ! \Moksafocou\Plugin::instance()->modules()->is_enabled( 'adminmenu' ) ) {
 				add_action( 'admin_menu', array( TemplatePage::class, 'register' ) );
 			}

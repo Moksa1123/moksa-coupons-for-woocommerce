@@ -21,11 +21,6 @@ final class Validator {
 	/** @var array<int,string> Custom error message per coupon id, for the Block error filter. */
 	private static array $last_error = array();
 
-	public static function boot(): void {
-		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'validate' ), 12, 2 );
-		add_filter( 'woocommerce_coupon_error', array( self::class, 'block_error' ), 12, 3 );
-	}
-
 	/**
 	 * @param mixed $valid  WC's prior validity result.
 	 * @param mixed $coupon WC_Coupon.

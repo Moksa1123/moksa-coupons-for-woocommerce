@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Strategy: option changes only SET a short-lived transient; the actual
  * flush_rewrite_rules() runs once on a later request, gated by that transient (so
  * a normal cached page never flushes — the perf/wp.org trap). A version stamp adds
- * a one-time self-heal after a plugin update. register() must be called on every
+ * a one-time self-heal after a plugin update. The hooks are wired by Plugin on every
  * request regardless of whether the module is enabled, otherwise toggling OFF
  * could never remove the now-stale rule.
  */
@@ -23,25 +23,6 @@ final class Lifecycle {
 
 	private const FLUSH_TRANSIENT = 'moksafocou_url_flush';
 	private const VERSION_OPTION  = 'moksafocou_url_rewrite_version';
-
-	public static function register(): void {
-		// Any change to the gate or the endpoint slug schedules a flush.
-		add_action( 'add_option_moksafocou_url_enabled', array( self::class, 'schedule_flush' ) );
-		add_action( 'update_option_moksafocou_url_enabled', array( self::class, 'schedule_flush' ) );
-		add_action( 'add_option_' . ShareService::ENDPOINT_OPTION, array( self::class, 'schedule_flush' ) );
-		add_action( 'update_option_' . ShareService::ENDPOINT_OPTION, array( self::class, 'schedule_flush' ) );
-
-		// Endpoint slug is a plain WC text field → force sanitize_title on save.
-		add_filter(
-			'woocommerce_admin_settings_sanitize_option_' . ShareService::ENDPOINT_OPTION,
-			array( self::class, 'sanitize_endpoint' ),
-			10,
-			3
-		);
-
-		// Transient-gated flush, late on init (after WC re-registers the CPT at init:5).
-		add_action( 'init', array( self::class, 'maybe_flush' ), 99 );
-	}
 
 	public static function schedule_flush(): void {
 		set_transient( self::FLUSH_TRANSIENT, '1', 5 * MINUTE_IN_SECONDS );

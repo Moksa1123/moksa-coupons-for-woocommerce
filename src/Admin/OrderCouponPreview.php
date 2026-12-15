@@ -27,10 +27,6 @@ final class OrderCouponPreview {
 	/** Shipping-line meta the ShippingOverride RateModifier records (mirror of RateModifier::SAVED_META). */
 	private const SHIP_SAVED_META = '_moksafocou_ship_saved';
 
-	public static function register(): void {
-		add_filter( 'woocommerce_admin_order_preview_get_order_details', array( self::class, 'add_coupons' ), 10, 2 );
-	}
-
 	/**
 	 * @param mixed $data  Preview details array WC passes to the modal template.
 	 * @param mixed $order The order being previewed.

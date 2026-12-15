@@ -86,6 +86,12 @@ final class Module extends AbstractModule {
 		if ( ! function_exists( 'wp_get_abilities' ) ) {
 			return $names;
 		}
+		// Reading the Abilities API starts it and loads every plugin's ability classes. Admin pages
+		// only ask whether any tool exists, so the sibling list is added once the API is already up
+		// or on a REST request (the chat and confirm endpoints, where the tools are really handed over).
+		if ( ! did_action( 'wp_abilities_api_init' ) && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return $names;
+		}
 		$prefixes = (array) apply_filters( 'moksafocou_ai_platform_namespaces', [ 'points/', 'member/', 'groupbuy/' ] );
 		foreach ( wp_get_abilities() as $ability ) {
 			if ( ! is_object( $ability ) || ! method_exists( $ability, 'get_name' ) ) {

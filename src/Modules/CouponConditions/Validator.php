@@ -23,16 +23,6 @@ final class Validator {
 	/** @var array<int,string> Custom error message per coupon id, for the Block error filter. */
 	private static array $last_error = array();
 
-	public static function boot(): void {
-		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'validate' ), 10, 2 );
-		add_filter( 'woocommerce_coupon_error', array( self::class, 'block_error' ), 10, 3 );
-		// Payment-method condition can only be checked at checkout (the gateway is unknown at
-		// cart-apply time): classic posts $data['payment_method']; the Block/Store API builds
-		// the order then runs this before payment is processed.
-		add_action( 'woocommerce_after_checkout_validation', array( self::class, 'validate_payment_classic' ), 10, 2 );
-		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( self::class, 'validate_payment_store' ), 10, 2 );
-	}
-
 	/**
 	 * @param mixed $valid  WC's prior validity result.
 	 * @param mixed $coupon WC_Coupon.

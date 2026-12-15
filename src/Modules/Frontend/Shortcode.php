@@ -14,11 +14,6 @@ final class Shortcode {
 
 	private const HANDLE = 'moksafocou-coupon-cards';
 
-	public static function register(): void {
-		add_shortcode( 'moksafocou_coupons', array( self::class, 'render' ) );
-		add_action( 'wp_enqueue_scripts', array( self::class, 'register_assets' ) );
-	}
-
 	public static function register_assets(): void {
 		if ( wp_style_is( self::HANDLE, 'registered' ) ) {
 			return;

@@ -67,7 +67,8 @@ final class CouponIndex {
 		add_action( 'updated_post_meta', array( self::class, 'on_meta_change' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( self::class, 'on_meta_change' ), 10, 3 );
 		add_action( self::STEP_HOOK, array( self::class, 'step' ) );
-		add_action( Cron::HOOK, array( self::class, 'weekly_check' ) );
+		// Daily heartbeat (Support\Cron::HOOK), named here so this hook does not load that class.
+		add_action( 'moksafocou_cron_daily', array( self::class, 'weekly_check' ) );
 		// Sites with WP-Cron switched off would never finish the first build: let admin page loads
 		// move it forward too (one bounded step per request).
 		add_action( 'admin_init', array( self::class, 'step_if_building' ) );
@@ -225,7 +226,12 @@ final class CouponIndex {
 
 	/** Has the first full build finished (for the current layout)? */
 	public static function ready(): bool {
-		return self::FORMAT === (int) FreshOption::get( self::READY_OPTION, 0 );
+		// A stored value is trusted as is; only a missing one is re-read past the cache.
+		$value = get_option( self::READY_OPTION, null );
+		if ( null === $value ) {
+			$value = FreshOption::get( self::READY_OPTION, 0 );
+		}
+		return self::FORMAT === (int) $value;
 	}
 
 	/* ---------------- writes ---------------- */

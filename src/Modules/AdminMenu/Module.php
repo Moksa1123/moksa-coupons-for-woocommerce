@@ -36,11 +36,26 @@ final class Module extends AbstractModule {
 		// Hide shop_coupon from core's automatic menu placement on every registration
 		// (init), admin and front, so the result is consistent. Only the admin menu
 		// render is actually affected.
-		add_filter( 'register_post_type_args', array( Menu::class, 'reparent_cpt' ), 20, 2 );
+		add_filter(
+			'register_post_type_args',
+			static function ( $args, $post_type ) {
+				return 'shop_coupon' === $post_type ? Menu::reparent_cpt( $args, $post_type ) : $args;
+			},
+			20,
+			2
+		);
 
 		if ( is_admin() ) {
 			add_action( 'admin_menu', array( Menu::class, 'register' ), 9 );
-			add_action( 'admin_enqueue_scripts', array( Dashboard::class, 'enqueue_admin' ) );
+			add_action(
+				'admin_enqueue_scripts',
+				static function ( $hook = '' ): void {
+					// Our own menu pages only (their page hook carries the menu slug).
+					if ( str_contains( (string) $hook, 'moksa-coupons-for-woocommerce' ) || str_contains( (string) $hook, 'moksafocou' ) ) {
+						Dashboard::enqueue_admin( (string) $hook );
+					}
+				}
+			);
 			// Late pass: remove WooCommerce's leftover "Coupons" pointer entry.
 			add_action( 'admin_menu', array( Menu::class, 'hide_legacy_coupon_menu' ), 999 );
 			// Pin coupon CPT screens to our top-level menu for correct highlighting.

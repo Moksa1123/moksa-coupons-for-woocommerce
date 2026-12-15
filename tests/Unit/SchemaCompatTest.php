@@ -107,7 +107,40 @@ final class SchemaCompatTest extends TestCase {
 		$this->assertSame( $args, SchemaCompat::compat_args( $args, 'moksafoboo/x' ) );
 	}
 
+	public function test_plain_page_with_debug_on_does_not_start_the_abilities_registry(): void {
+		$GLOBALS['__mcp']['current'] = 'wp_loaded';
+		SchemaCompat::flush_reports();
+		$this->assertSame( 0, $GLOBALS['__mcp']['reads'], 'no wp_get_ability() call' );
+		$this->assertSame( 0, did_action( 'wp_abilities_api_init' ) );
+		$this->assertSame( array(), $GLOBALS['__schema_notices'] );
+		$this->assertContains( array( SchemaCompat::class, 'flush_reports' ), $GLOBALS['__mcp']['filters']['shutdown'] ?? array() );
+
+		// At shutdown the registry is still not up: nothing is read and nothing is queued again.
+		unset( $GLOBALS['__mcp']['filters']['shutdown'] );
+		$GLOBALS['__mcp']['current'] = 'shutdown';
+		SchemaCompat::flush_reports();
+		$this->assertSame( 0, $GLOBALS['__mcp']['reads'] );
+		$this->assertArrayNotHasKey( 'shutdown', $GLOBALS['__mcp']['filters'] );
+	}
+
+	public function test_registry_up_but_nothing_collapsed_reads_nothing(): void {
+		$GLOBALS['__mcp']['did']['wp_abilities_api_init'] = 1;
+		SchemaCompat::flush_reports();
+		$this->assertSame( 0, $GLOBALS['__mcp']['reads'] );
+	}
+
+	public function test_registry_started_after_wp_loaded_reports_at_shutdown(): void {
+		$GLOBALS['__mcp']['current'] = 'wp_loaded';
+		SchemaCompat::flush_reports();
+		$GLOBALS['__mcp']['did']['wp_abilities_api_init'] = 1;
+		SchemaCompat::compat_args( self::args(), 'moksafocou/ours' );
+		$GLOBALS['__mcp']['current'] = 'shutdown';
+		SchemaCompat::flush_reports();
+		$this->assertCount( 1, $GLOBALS['__schema_notices'] );
+	}
+
 	public function test_notice_only_for_abilities_handed_to_moksa_ai(): void {
+		$GLOBALS['__mcp']['did']['wp_abilities_api_init'] = 1;
 		SchemaCompat::compat_args( self::args(), 'woocommerce/theirs' );
 		SchemaCompat::compat_args( self::args(), 'moksafocou/ours' );
 		SchemaCompat::compat_args( self::args(), 'moksafocou/not-a-tool' );

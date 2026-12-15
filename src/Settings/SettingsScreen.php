@@ -36,6 +36,8 @@ final class SettingsScreen {
 	/** Needed to change which MCP change tools are switched on. */
 	private const MCP_TOOLS_CAP = 'manage_options';
 
+	private static bool $kit_registered = false;
+
 	/** @var array<string,string> redirect query flag => notice text */
 	private const NOTICES = array(
 		'1' => 'Settings saved.',
@@ -586,6 +588,7 @@ final class SettingsScreen {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'moksa-coupons-for-woocommerce' ) );
 		}
 		check_admin_referer( self::NONCE );
+		self::register_kit();
 
 		// 存檔範圍:表單只送出自己那個子頁的欄位,所以只寫該頁 tabs 底下的欄位 —
 		// 其他子頁上「沒被送出的 checkbox」才不會被誤存成關閉。
@@ -623,6 +626,10 @@ final class SettingsScreen {
 	 * unsaved-change tracking. The form above still works without JavaScript.
 	 */
 	public static function register_kit(): void {
+		if ( self::$kit_registered ) {
+			return;
+		}
+		self::$kit_registered = true;
 		KitScreen::register(
 			array(
 				'api'        => 1,
@@ -751,11 +758,21 @@ final class SettingsScreen {
 	}
 
 	/** Enqueue the shared Moksa settings-UI CSS + behaviour JS on this page (no raw <style>/<script>). */
-	public static function enqueue_admin( string $hook = '' ): void {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || false === strpos( (string) $screen->id, self::SLUG ) ) {
+	/**
+	 * `current_screen` on our own settings pages: join moksa-kit and load the page assets. Other
+	 * admin pages never load the kit screen.
+	 *
+	 * @param \WP_Screen $screen Current admin screen.
+	 */
+	public static function on_screen( $screen ): void {
+		if ( ! is_object( $screen ) || false === strpos( (string) $screen->id, self::SLUG ) ) {
 			return;
 		}
+		self::register_kit();
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_admin' ) );
+	}
+
+	public static function enqueue_admin(): void {
 		wp_add_inline_style( 'common', \Moksa\Kit\SettingsUi::css() );
 		wp_register_script( 'moksafocou-settings-ui', false, array(), '1.0.0', true );
 		wp_enqueue_script( 'moksafocou-settings-ui' );

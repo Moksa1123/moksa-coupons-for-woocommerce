@@ -38,6 +38,7 @@ final class SchemaCompat {
 	 */
 	private static array $pending = array();
 
+	/** Launcher 自己用類別名稱掛同樣的掛勾，不呼叫這裡；保留給直接使用的人。 */
 	public static function init(): void {
 		// 20 = 比外掛自己可能掛的 filter 晚，收到的是最終形狀。
 		add_filter( 'wp_register_ability_args', array( self::class, 'compat_args' ), 20, 2 );
@@ -112,6 +113,19 @@ final class SchemaCompat {
 	 * 會出錯；而且 Abilities API 是延遲註冊的 —— 這裡先讀清單，順便讓註冊跑完、pending 填滿.
 	 */
 	public static function flush_reports(): void {
+		// 只在 Abilities registry 已經起來時才讀清單：主動讀會把 registry 拉起來，
+		// 觸發 wp_abilities_api_init，讓每一頁都載入各外掛的 ability 類別。
+		// registry 沒起來就不會有註冊、pending 一定是空的；REST 等請求在 wp_loaded 之後才起 registry，
+		// 所以那時改到 shutdown 再看一次.
+		if ( ! did_action( 'wp_abilities_api_init' ) ) {
+			if ( 'shutdown' !== current_action() ) {
+				add_action( 'shutdown', array( self::class, 'flush_reports' ), 0 );
+			}
+			return;
+		}
+		if ( array() === self::$pending ) {
+			return;
+		}
 		$ours = Registry::abilities();
 		foreach ( self::$pending as $name => $hits ) {
 			if ( isset( self::$reported[ $name ] ) || ! in_array( $name, $ours, true ) ) {

@@ -51,12 +51,15 @@ final class Module extends AbstractModule {
 			StoreApi::boot( $nudge, $label );  // Block cart / checkout — WooCommerce's default, which Nudge never reached.
 		}
 
-		if ( is_admin() ) {
-			$fields = new Fields();
-			CouponSections::register( 18, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
-			add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
-			add_action( 'admin_enqueue_scripts', array( $fields, 'enqueue' ) );
-			add_action( 'admin_notices', array( Fields::class, 'notice' ) );
-		}
+		// Coupon edit screen only (view and save): other admin pages never read the field classes.
+		self::on_coupon_edit(
+			static function (): void {
+				$fields = new Fields();
+				CouponSections::register( 18, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
+				add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
+				add_action( 'admin_enqueue_scripts', array( $fields, 'enqueue' ) );
+				add_action( 'admin_notices', array( Fields::class, 'notice' ) );
+			}
+		);
 	}
 }

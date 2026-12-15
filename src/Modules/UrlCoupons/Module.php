@@ -45,12 +45,15 @@ final class Module extends AbstractModule {
 			add_filter( 'moksafocou_ai_assistant_abilities', array( self::class, 'ai_abilities' ) );
 		}
 
-		if ( is_admin() ) {
-			$fields = new Fields();
-			CouponSections::register( 21, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
-			add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
-			add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_admin' ) );
-		}
+		// Coupon edit screen only (view and save): other admin pages never read the field classes.
+		self::on_coupon_edit(
+			static function (): void {
+				$fields = new Fields();
+				CouponSections::register( 21, array( $fields, 'render_nonce' ), array( $fields, 'sections' ) );
+				add_action( 'woocommerce_coupon_options_save', array( $fields, 'save' ), 10, 2 );
+				add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_admin' ) );
+			}
+		);
 	}
 
 	/**
