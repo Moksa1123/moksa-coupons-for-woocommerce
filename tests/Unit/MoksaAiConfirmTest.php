@@ -16,7 +16,7 @@ use Moksa\AI\Registry;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname( __DIR__ ) . '/Support/McpStubs.php';
-foreach ( array( 'Registry', 'Agent', 'Host' ) as $moksafocou_ai_class ) {
+foreach ( array( 'Registry', 'Agent', 'Once', 'Host' ) as $moksafocou_ai_class ) {
 	require_once dirname( __DIR__, 2 ) . '/lib/moksa-ai/src/' . $moksafocou_ai_class . '.php';
 }
 
@@ -151,6 +151,27 @@ final class MoksaAiConfirmTest extends TestCase {
 		$this->confirm( $token );
 		$this->assertArrayHasKey( 'error', $this->confirm( $token ) );
 		$this->assertSame( 1, $this->applied );
+	}
+
+	public function test_a_claimed_token_stays_spent_even_when_the_cache_still_returns_it(): void {
+		$token = $this->token( $this->pending() );
+		$saved = $GLOBALS['__mcp']['transients'];
+		$this->confirm( $token );
+		$name = 'moksa_ai_cf_' . substr( hash( 'sha256', $token ), 0, 32 );
+		$this->assertArrayHasKey( $name, $GLOBALS['__mcp']['locks'] );
+		$this->assertSame( \Moksa\AI\Once::HOOK, $GLOBALS['__mcp']['cron'][0]['hook'] );
+
+		$GLOBALS['__mcp']['transients'] = $saved;
+		$this->assertArrayHasKey( 'error', $this->confirm( $token ) );
+		$this->assertSame( 1, $this->applied );
+	}
+
+	public function test_release_only_takes_its_own_names(): void {
+		$GLOBALS['__mcp']['locks']['other_lock'] = 1;
+		$GLOBALS['__mcp']['locks'][ 'moksa_ai_cf_' . str_repeat( 'b', 32 ) ] = 1;
+		\Moksa\AI\Once::release( 'other_lock' );
+		\Moksa\AI\Once::release( 'moksa_ai_cf_' . str_repeat( 'b', 32 ) );
+		$this->assertSame( array( 'other_lock' => 1 ), $GLOBALS['__mcp']['locks'] );
 	}
 
 	public function test_destructive_annotation_is_recognised(): void {

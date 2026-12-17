@@ -17,7 +17,7 @@ use Moksa\MCP\Server;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname( __DIR__ ) . '/Support/McpStubs.php';
-foreach ( array( 'Strings', 'Audit', 'CallGuard', 'Catalog', 'Confirm', 'Server' ) as $moksafocou_mcp_class ) {
+foreach ( array( 'Strings', 'Audit', 'CallGuard', 'Catalog', 'Confirm', 'Once', 'Server' ) as $moksafocou_mcp_class ) {
 	require_once dirname( __DIR__, 2 ) . '/lib/moksa-mcp/src/' . $moksafocou_mcp_class . '.php';
 }
 
@@ -223,6 +223,41 @@ final class McpSharedTest extends TestCase {
 		$second = $this->call( 'moksa-apply', array( 'token' => $data['token'] ) );
 		$this->assertTrue( $second['isError'], 'a token works once' );
 		$this->assertSame( array( '5' => 1 ), $this->applied );
+	}
+
+	public function test_a_claimed_token_stays_spent_even_when_the_cache_still_returns_it(): void {
+		$token = $this->call( 'demo-delete-thing', array( 'id' => 5 ) )['structuredContent']['token'];
+		$saved = $GLOBALS['__mcp']['transients'];
+
+		$this->assertSame( 'applied', $this->call( 'moksa-apply', array( 'token' => $token ) )['structuredContent']['status'] );
+		$name = 'moksa_mcp_ap_' . substr( hash( 'sha256', $token ), 0, 32 );
+		$this->assertArrayHasKey( $name, $GLOBALS['__mcp']['locks'] );
+		$this->assertSame( \Moksa\MCP\Confirm::TTL + 5 * MINUTE_IN_SECONDS, $GLOBALS['__mcp']['locks'][ $name ], 'the claim outlives the token' );
+		$this->assertSame( array( $name ), $GLOBALS['__mcp']['cron'][0]['args'] );
+		$this->assertSame( \Moksa\MCP\Once::HOOK, $GLOBALS['__mcp']['cron'][0]['hook'] );
+
+		// A cache that did not drop the token still hands it back: the claim row refuses it.
+		$GLOBALS['__mcp']['transients'] = $saved;
+		$this->assertTrue( $this->call( 'moksa-apply', array( 'token' => $token ) )['isError'] );
+		$this->assertSame( array( '5' => 1 ), $this->applied );
+	}
+
+	public function test_a_refused_apply_does_not_spend_the_token(): void {
+		$token = $this->call( 'demo-delete-thing', array( 'id' => 5 ) )['structuredContent']['token'];
+		$GLOBALS['__mcp']['user'] = 2;
+		$this->assertTrue( $this->call( 'moksa-apply', array( 'token' => $token ) )['isError'] );
+		$this->assertSame( array(), $GLOBALS['__mcp']['locks'] );
+		$GLOBALS['__mcp']['user'] = 1;
+		$this->assertSame( 'applied', $this->call( 'moksa-apply', array( 'token' => $token ) )['structuredContent']['status'] );
+	}
+
+	public function test_release_only_takes_its_own_names(): void {
+		$GLOBALS['__mcp']['locks']['other_lock'] = 1;
+		$GLOBALS['__mcp']['locks'][ 'moksa_mcp_ap_' . str_repeat( 'a', 32 ) ] = 1;
+		\Moksa\MCP\Once::release( 'other_lock' );
+		\Moksa\MCP\Once::release( array( 'x' ) );
+		\Moksa\MCP\Once::release( 'moksa_mcp_ap_' . str_repeat( 'a', 32 ) );
+		$this->assertSame( array( 'other_lock' => 1 ), $GLOBALS['__mcp']['locks'] );
 	}
 
 	public function test_token_belongs_to_the_user_who_proposed(): void {

@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.3
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -94,6 +94,11 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.5.1 =
+* Change: a destructive action confirmed in the AI assistant or through MCP runs once even when the same confirmation is sent several times at the same moment. Which request goes ahead is now decided by the database, whatever object cache the site uses.
+* Change: the MCP endpoint (and the older /moksafocou/v1/mcp address) accepts application passwords on sites where the theme or another plugin checks the logged-in user before the REST API starts.
+* Change: the shared AI assistant and MCP server components are updated (moksa-ai 1.3.16, moksa-mcp 1.1.4).
 
 = 1.5.0 =
 * Change: admin and front-end pages that have nothing to do with coupons load far less of this plugin's code. The coupon editor fields, the settings screen, the shortcode and the schedulers are loaded only on the pages that use them.
@@ -216,6 +221,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Confirmed AI and MCP actions run exactly once, and MCP works with application passwords on more sites.
 
 = 1.5.0 =
 Much less code is loaded on pages that are not about coupons.

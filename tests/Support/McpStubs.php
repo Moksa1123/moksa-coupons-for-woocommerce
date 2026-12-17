@@ -19,6 +19,8 @@ function mcp_stub_reset(): void {
 		'ext_cache'  => true,
 		'cache'      => array(),
 		'transients' => array(),
+		'locks'      => array(),
+		'cron'       => array(),
 		'filters'    => array(),
 		'user'       => 0,
 		'caps'       => array(),
@@ -107,6 +109,28 @@ if ( ! function_exists( 'get_transient' ) ) {
 if ( ! function_exists( 'set_transient' ) ) {
 	function set_transient( string $name, $value, int $ttl = 0 ): bool {
 		$GLOBALS['__mcp']['transients'][ $name ] = $value;
+		return true;
+	}
+}
+if ( ! class_exists( 'WP_Upgrader', false ) ) {
+	// Core keeps the lock as an options row written with INSERT IGNORE; one row per name.
+	class WP_Upgrader {
+		public static function create_lock( $lock_name, $release_timeout = null ) {
+			if ( isset( $GLOBALS['__mcp']['locks'][ $lock_name ] ) ) {
+				return false;
+			}
+			$GLOBALS['__mcp']['locks'][ $lock_name ] = (int) $release_timeout;
+			return true;
+		}
+		public static function release_lock( $lock_name ) {
+			unset( $GLOBALS['__mcp']['locks'][ $lock_name ] );
+			return true;
+		}
+	}
+}
+if ( ! function_exists( 'wp_schedule_single_event' ) ) {
+	function wp_schedule_single_event( $timestamp, $hook, $args = array(), $wp_error = false ) {
+		$GLOBALS['__mcp']['cron'][] = array( 'at' => (int) $timestamp, 'hook' => $hook, 'args' => $args );
 		return true;
 	}
 }
