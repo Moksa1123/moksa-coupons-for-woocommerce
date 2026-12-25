@@ -334,6 +334,14 @@ final class SettingsScreen {
 		$flag = (string) RedirectNotice::get( 'moksafocou_saved' );
 		if ( isset( self::NOTICES[ $flag ] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'moksa-coupons-for-woocommerce' ) . '</p></div>';
+		} elseif ( 'conflict' === $flag ) {
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html(
+				sprintf(
+					/* translators: %s: names of the settings, separated by commas. */
+					__( 'Settings were not saved: someone else changed %s in the meantime. Nothing was changed; the current values are shown below.', 'moksa-coupons-for-woocommerce' ),
+					self::field_titles( $page, (string) RedirectNotice::get( 'moksafocou_fields' ) )
+				)
+			) . '</p></div>';
 		} elseif ( 'error' === $flag ) {
 			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Settings were not saved: a value was not accepted. Nothing was changed.', 'moksa-coupons-for-woocommerce' ) . '</p></div>';
 		}
@@ -342,6 +350,20 @@ final class SettingsScreen {
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">';
 		echo '<input type="hidden" name="moksafocou_scope" value="' . esc_attr( $page ) . '">';
 		wp_nonce_field( self::NONCE );
+		// Versions of what this page shows, so a save without JavaScript only writes what was edited.
+		if ( method_exists( KitScreen::class, 'base_fields' ) ) {
+			self::register_kit();
+			echo wp_kses(
+				KitScreen::base_fields( self::KIT_ID, $page ),
+				array(
+					'input' => array(
+						'type'  => true,
+						'name'  => true,
+						'value' => true,
+					),
+				)
+			);
+		}
 
 		echo '<div class="mowp-shell" data-ns="moksa-coupons-for-woocommerce"'
 			. ' data-moksa-search="' . esc_attr__( 'Search settings', 'moksa-coupons-for-woocommerce' ) . '"'
@@ -615,10 +637,38 @@ final class SettingsScreen {
 				? map_deep( wp_unslash( $_POST[ $fid ] ), 'sanitize_text_field' )
 				: sanitize_text_field( wp_unslash( (string) $_POST[ $fid ] ) );
 		}
+		if ( isset( $_POST['moksa_base'] ) ) {
+			$posted['moksa_base'] = sanitize_text_field( wp_unslash( (string) $_POST['moksa_base'] ) );
+		}
 		$result = KitScreen::save_posted( self::KIT_ID, $scope, $posted );
 
-		wp_safe_redirect( RedirectNotice::url( array( 'moksafocou_saved' => is_wp_error( $result ) ? 'error' : '1' ), self::page_url( $scope ) ) );
+		$flags = array( 'moksafocou_saved' => is_wp_error( $result ) ? 'error' : '1' );
+		if ( is_wp_error( $result ) && 'moksa_conflict' === $result->get_error_code() ) {
+			$data  = (array) $result->get_error_data();
+			$flags = array(
+				'moksafocou_saved'  => 'conflict',
+				'moksafocou_fields' => implode( ',', array_merge( array_column( (array) ( $data['conflicts'] ?? array() ), 'id' ), (array) ( $data['secret_changed'] ?? array() ) ) ),
+			);
+		}
+		wp_safe_redirect( RedirectNotice::url( $flags, self::page_url( $scope ) ) );
 		exit;
+	}
+
+	/**
+	 * On-screen names of a page's settings, for a notice.
+	 *
+	 * @param string $page Sub-page key.
+	 * @param string $ids  Field ids separated by commas, as carried on the redirect.
+	 */
+	private static function field_titles( string $page, string $ids ): string {
+		$wanted = array_flip( explode( ',', $ids ) );
+		$titles = array();
+		foreach ( self::kit_fields( $page ) as $field ) {
+			if ( isset( $wanted[ (string) $field['id'] ] ) ) {
+				$titles[] = (string) ( $field['title'] ?? $field['id'] );
+			}
+		}
+		return implode( ', ', $titles );
 	}
 
 	/**

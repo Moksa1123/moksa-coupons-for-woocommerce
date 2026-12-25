@@ -4,6 +4,12 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Support;
 
+use Moksafocou\Coupon\CartNotes;
+use Moksafocou\Coupon\CartOffer;
+use Moksafocou\Coupon\OrderFullPrice;
+use Moksafocou\Coupon\OrderSpecialPrice;
+use Moksafocou\Modules\FreeGift\GiftConfig;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -19,6 +25,7 @@ defined( 'ABSPATH' ) || exit;
  *   - priority():      its before_calculate_totals priority (each module applies its own
  *                      literally-named filter, e.g. moksafocou_bogo_priority)
  *   - apply():         the module-specific price engine (must set self::$price_display / $notices)
+ *   - config() / plan(): the coupon's settings and the offer for a list of items, also used for orders
  * and two private consts ORDER_META / COUPON_LINE_META (the order + coupon-line meta keys).
  *
  * Anti-compounding: base_price() memoises each product's untouched catalog price per cart-item-key,
@@ -54,7 +61,7 @@ trait SpecialPriceFrontend {
 
 	public static function boot(): void {
 		add_action( 'woocommerce_before_calculate_totals', array( self::class, 'apply' ), static::priority() );
-		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'is_valid' ), 10, 2 );
+		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'is_valid' ), 10, 3 );
 		add_filter( 'woocommerce_cart_totals_coupon_html', array( self::class, 'coupon_html' ), 10, 3 );
 		// set_price savings never appear as a coupon discount line, so feed them into the shared
 		// savings summary when that module is on.
@@ -64,6 +71,9 @@ trait SpecialPriceFrontend {
 		add_action( 'woocommerce_checkout_create_order_line_item', array( self::class, 'order_line_subtotal' ), 10, 3 );
 		add_action( 'woocommerce_checkout_order_processed', array( self::class, 'on_order_processed' ), 10, 1 );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( self::class, 'on_block_order' ), 10, 1 );
+		CartOffer::boot();
+		CartNotes::add( static fn(): array => self::$notices, false ); // The classic cart has them on the coupon line.
+		OrderSpecialPrice::register( static::coupon_type(), self::class, self::ORDER_META, self::COUPON_LINE_META );
 	}
 
 	/**
@@ -89,6 +99,28 @@ trait SpecialPriceFrontend {
 	}
 
 	/**
+	 * The cart's items at full price, for plan(). A coupon's gift is not something the shopper bought,
+	 * so it does not count as the second item or towards a set.
+	 *
+	 * @return array<int,array{key:string,qty:int,price:float,product:\WC_Product}>
+	 */
+	private static function cart_units( \WC_Cart $cart ): array {
+		$units = array();
+		foreach ( $cart->get_cart() as $key => $item ) {
+			$product = $item['data'] ?? null;
+			if ( $product instanceof \WC_Product && empty( $item[ GiftConfig::ITEM_FLAG ] ) ) {
+				$units[] = array(
+					'key'     => (string) $key,
+					'qty'     => (int) $item['quantity'],
+					'price'   => self::base_price( (string) $key, $product ),
+					'product' => $product,
+				);
+			}
+		}
+		return $units;
+	}
+
+	/**
 	 * Apply the plan's blended prices to the reward lines and build the display/savings record.
 	 * The engine (apply()) calls this after computing $plan['rewards'].
 	 *
@@ -103,11 +135,12 @@ trait SpecialPriceFrontend {
 			if ( ! $item || ! isset( $item['data'] ) || ! $item['data'] instanceof \WC_Product ) {
 				continue;
 			}
-			$item['data']->set_price( $reward['blended_price'] );
+			$total = (float) $reward['unit_discount'] * (int) $reward['disc_qty'];
+			CartOffer::lower( (string) $key, $item['data'], (float) $reward['blended_price'], $total );
 			$display[ (string) $key ] = array(
 				'name'     => $item['data']->get_name(),
 				'quantity' => (int) $reward['disc_qty'],
-				'total'    => (float) $reward['unit_discount'] * (int) $reward['disc_qty'],
+				'total'    => $total,
 			);
 		}
 		return $display;
@@ -121,16 +154,18 @@ trait SpecialPriceFrontend {
 	/**
 	 * @param mixed $valid
 	 * @param mixed $coupon
+	 * @param mixed $discounts WC_Discounts, when WooCommerce passes it.
 	 * @return mixed
-	 * @throws \Exception When another special-price coupon already holds the cart (one per cart).
+	 * @throws \Exception When another special-price coupon already holds the cart or order (one each).
 	 */
-	public static function is_valid( $valid, $coupon ) {
+	public static function is_valid( $valid, $coupon, $discounts = null ) {
 		if ( ! $coupon instanceof \WC_Coupon || ! $coupon->is_type( static::coupon_type() ) ) {
 			return $valid;
 		}
 		// At most one set_price special-price coupon (BOGO / Nth-item / Mix & Match) per cart, so
 		// overlapping item sets cannot clobber each other's prices. 0 nominal discount never throws.
-		SpecialPriceTypes::assert_single( $coupon );
+		$object = $discounts instanceof \WC_Discounts ? $discounts->get_object() : null;
+		SpecialPriceTypes::assert_single( $coupon, $object instanceof \WC_Abstract_Order ? $object : null );
 		return $valid;
 	}
 
@@ -211,9 +246,10 @@ trait SpecialPriceFrontend {
 		}
 		foreach ( self::$price_display as $records ) {
 			if ( isset( $records[ (string) $cart_item_key ] ) ) {
-				$saving = (float) ( $records[ (string) $cart_item_key ]['total'] ?? 0 );
-				if ( $saving > 0.0 ) {
-					$item->set_subtotal( (float) $item->get_subtotal() + $saving );
+				$product = $values['data'] ?? null;
+				$qty     = (int) $item->get_quantity();
+				if ( (float) ( $records[ (string) $cart_item_key ]['total'] ?? 0 ) > 0.0 && $product instanceof \WC_Product ) {
+					OrderFullPrice::write( $item, $product, self::base_price( (string) $cart_item_key, $product ) * $qty, $qty );
 				}
 				return;
 			}
@@ -243,7 +279,7 @@ trait SpecialPriceFrontend {
 		if ( array() === self::$price_display ) {
 			return;
 		}
-		$order->update_meta_data( self::ORDER_META, array_values( self::$price_display ) );
+		$order->update_meta_data( self::ORDER_META, array_merge( ...array_map( 'array_values', array_values( self::$price_display ) ) ) );
 
 		foreach ( $order->get_items( 'coupon' ) as $line ) {
 			if ( ! $line instanceof \WC_Order_Item_Coupon ) {

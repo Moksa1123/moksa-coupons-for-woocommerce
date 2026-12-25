@@ -59,7 +59,7 @@ final class BogoOps {
 		return array(
 			'fields'  => $fields,
 			'bogo'    => $bogo,
-			'summary' => self::build_summary( (string) $fields['code'], $bogo ),
+			'summary' => trim( self::build_summary( (string) $fields['code'], $bogo ) . ' ' . Overlap::warning( $bogo ) ),
 		);
 	}
 

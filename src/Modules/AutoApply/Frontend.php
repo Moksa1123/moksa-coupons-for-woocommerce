@@ -30,6 +30,11 @@ final class Frontend {
 
 	private static bool $running = false;
 
+	/** Whether coupons are being checked for automatic use, not at the shopper's request. */
+	public static function is_running(): bool {
+		return self::$running;
+	}
+
 	public static function boot(): void {
 		add_action( 'woocommerce_after_calculate_totals', array( self::class, 'apply' ), 20, 1 );
 		add_action( 'wp', array( self::class, 'force_create_cart_session' ) );

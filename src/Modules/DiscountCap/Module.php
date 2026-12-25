@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\DiscountCap;
 
+use Moksafocou\Coupon\OrderPercent;
 use Moksafocou\Modules\AbstractModule;
 
 defined( 'ABSPATH' ) || exit;
@@ -32,6 +33,7 @@ final class Module extends AbstractModule {
 
 	public function boot(): void {
 		Cap::boot();
+		OrderPercent::use_cap();
 
 		// Coupon edit screen only (view and save): other admin pages never read the field classes.
 		self::on_coupon_edit(

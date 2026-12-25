@@ -2859,13 +2859,6 @@ msgstr ""
 msgid "Enable gift"
 msgstr ""
 
-#: src/Modules/FreeGift/Fields.php:54
-msgid ""
-"When this coupon is applied, automatically add the gift below to the cart "
-"(customers cannot change the quantity or remove it; it is withdrawn "
-"automatically when the coupon is removed)."
-msgstr ""
-
 #: src/Modules/FreeGift/Fields.php:74
 msgid "Gift pricing"
 msgstr ""
@@ -5582,9 +5575,10 @@ msgstr ""
 
 #: src/Modules/AutoApply/AutoApplyMeta.php
 msgid ""
-"It has an overall \"usage limit\". Once the limit is reached the coupon stops"
-" being valid, and WooCommerce removes an invalid coupon from the cart with an"
-" error message — which every shopper would see the moment their cart opened."
+"It has an overall \"usage limit\". Once the limit is reached the coupon "
+"stops being valid, and WooCommerce removes an invalid coupon from the cart "
+"with an error message — which every shopper would see the moment their cart "
+"opened."
 msgstr ""
 
 #: src/Modules/AutoApply/Fields.php
@@ -5593,8 +5587,8 @@ msgstr ""
 
 #: src/Modules/AutoApply/Fields.php
 msgid ""
-"Customers can still enter the code by hand. To have it applied automatically,"
-" remove the setting above."
+"Customers can still enter the code by hand. To have it applied "
+"automatically, remove the setting above."
 msgstr ""
 
 #: src/Modules/AutoApply/Fields.php
@@ -5640,4 +5634,188 @@ msgstr ""
 
 #: src/Modules/DiscountTiers/StoreApi.php
 msgid "Where the cart stands on each applied tiered coupon."
+msgstr ""
+
+#. translators: %s: names of the settings, separated by commas.
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid ""
+"Settings were not saved: someone else changed %s in the meantime. Nothing "
+"was changed; the current values are shown below."
+msgstr ""
+
+#. translators: %s: the name of the coupon condition, e.g. "Customer role".
+#, php-format
+msgid "This coupon cannot be added to the order. Condition not met: %s."
+msgstr ""
+
+msgid "Customer role"
+msgstr ""
+
+msgid "Customer order history"
+msgstr ""
+
+msgid "Products or categories"
+msgstr ""
+
+msgid "Day and time"
+msgstr ""
+
+msgid "Minimum spend or item count"
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Changing quantities does not recalculate coupon \"%s\". Save the items "
+"first, then remove the coupon and apply it again. Adding or removing any "
+"coupon also resets line amounts changed by hand."
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Coupon \"%s\" has been deleted, and this order has no record of its maximum "
+"discount, tiers or offer. If you add or remove a coupon, check the discount "
+"yourself."
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Changing quantities does not recalculate coupon \"%s\", and the coupon can "
+"no longer be applied. Check the discount yourself, and do not remove the "
+"coupon, or its discount is lost."
+msgstr ""
+
+msgid ""
+"Both are checked before Buy X Get Y, Nth-item and Mix & Match discounts are "
+"taken off."
+msgstr ""
+
+msgid ""
+"The gift for this coupon is out of stock, so the coupon cannot be used right"
+" now."
+msgstr ""
+
+msgid "Remarks about the coupons in the cart."
+msgstr ""
+
+msgid "Keys of the gift items, which leave the cart with their coupon."
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The gift for the offer \"%s\" is out of stock, so the offer was not applied."
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The item that comes with the Buy X Get Y offer on \"%s\" is out of stock "
+"right now."
+msgstr ""
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid ""
+"Buy X Get Y: these are set both as items to buy and as gifts: %s. They count"
+" as items bought and are never discounted. To discount the same product or "
+"category (for example buy one get one free), use the \"Nth-item discount\" "
+"type instead."
+msgstr ""
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid ""
+"There is no item that the Buy X Get Y offer on \"%s\" can discount right "
+"now."
+msgstr ""
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "\"%s\" already counts as an item bought, so please add a different gift."
+msgstr ""
+
+msgid ""
+"Choose items that are not in the purchase condition. An item set on both "
+"sides counts as bought and is never discounted. For the same product or "
+"category, use the \"Nth-item discount\" type (buy one get one free: every 2 "
+"items, 1 free)."
+msgstr ""
+
+msgid "Before you deactivate Moksa Coupons"
+msgstr ""
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "Live coupons that depend on this plugin: %s"
+msgstr ""
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "Live coupons that depend on this plugin: at least %s"
+msgstr ""
+
+msgid ""
+"The coupons that depend on this plugin could not be counted. Please check "
+"your coupon list first."
+msgstr ""
+
+msgid ""
+"While the plugin is off, the limits on these coupons (conditions, roles, "
+"schedule, discount cap and combining rules) no longer work, so people who "
+"should not get the discount may get it. Offers such as Buy X Get Y, tiered "
+"discounts, gifts and auto-apply stop."
+msgstr ""
+
+msgid ""
+"Please set these coupons to draft first. The plugin does not change them for"
+" you."
+msgstr ""
+
+msgid ""
+"If you delete the plugin afterwards, these coupon settings are deleted too "
+"and cannot be restored."
+msgstr ""
+
+msgid "Open the coupon list"
+msgstr ""
+
+msgid "Deactivate anyway"
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"A product on this order no longer exists, so the discount of coupon \"%s\" "
+"cannot be fully worked out again. After adding or removing another coupon, "
+"check the amount due yourself. Do not remove this coupon, or its discount "
+"may be lost."
+msgstr ""
+
+msgid ""
+"When this coupon is applied, automatically add the gift below to the cart "
+"(customers cannot change the quantity or remove it; it is withdrawn "
+"automatically when the coupon is removed). While the gift is out of stock "
+"the coupon cannot be used at all, even if it also gives a discount. If the "
+"gift runs out while the coupon is in a cart, the coupon is removed and the "
+"customer is told."
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The gift for coupon \"%s\" is no longer available, so the coupon has been "
+"removed from your cart. Please check the new total before you place your "
+"order."
+msgstr ""
+
+#. translators: 1: coupon code, 2: formatted saving.
+#, php-format
+msgid "Special-price offer \"%1$s\": save %2$s"
+msgstr ""
+
+msgid "Which coupons the remarks say were removed."
 msgstr ""

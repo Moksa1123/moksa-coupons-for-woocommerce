@@ -48,6 +48,21 @@ final class Fields {
 		);
 	}
 
+	/** On the edit screen of a coupon that has items on both sides, say that they are never discounted. */
+	public static function notice(): void {
+		global $post;
+		if ( ! $post instanceof \WP_Post || 'shop_coupon' !== $post->post_type || ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		if ( BogoMeta::TYPE !== get_post_meta( $post->ID, 'discount_type', true ) ) {
+			return;
+		}
+		$warning = Overlap::warning( BogoMeta::read( (int) $post->ID ) );
+		if ( '' !== $warning ) {
+			echo '<div class="notice notice-warning"><p>' . esc_html( $warning ) . '</p></div>';
+		}
+	}
+
 	private function render_bogo_panel(): void {
 		global $post;
 		if ( ! $post instanceof \WP_Post ) {
@@ -75,6 +90,7 @@ final class Fields {
 
 		echo '<div class="options_group">';
 		echo '<p class="form-field"><strong>' . esc_html__( 'Gift / discount (Get Y)', 'moksa-coupons-for-woocommerce' ) . '</strong></p>';
+		echo '<p class="form-field"><span class="description" style="margin-left:0">' . esc_html__( 'Choose items that are not in the purchase condition. An item set on both sides counts as bought and is never discounted. For the same product or category, use the "Nth-item discount" type (buy one get one free: every 2 items, 1 free).', 'moksa-coupons-for-woocommerce' ) . '</span></p>';
 		FieldsHelpers::product_select( Keys::BOGO_REWARD_PRODUCT_IDS, __( 'Gift product', 'moksa-coupons-for-woocommerce' ), $cfg['reward_product_ids'] );
 		FieldsHelpers::category_select( Keys::BOGO_REWARD_CATEGORY_IDS, __( 'Gift product category', 'moksa-coupons-for-woocommerce' ), $cfg['reward_category_ids'] );
 		woocommerce_wp_text_input(

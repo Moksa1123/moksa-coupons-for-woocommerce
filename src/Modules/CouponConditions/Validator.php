@@ -5,6 +5,9 @@ declare( strict_types=1 );
 namespace Moksafocou\Modules\CouponConditions;
 
 use Moksafocou\Coupon\Meta\Keys;
+use Moksafocou\Coupon\OrderCoupons;
+use Moksafocou\Coupon\Subject;
+use Moksafocou\Coupon\Subjects;
 use Moksafocou\Support\SiteTime;
 
 defined( 'ABSPATH' ) || exit;
@@ -26,49 +29,60 @@ final class Validator {
 	/**
 	 * @param mixed $valid  WC's prior validity result.
 	 * @param mixed $coupon WC_Coupon.
+	 * @param mixed $discounts WC_Discounts, when WooCommerce passes it.
 	 * @return mixed
 	 */
-	public static function validate( $valid, $coupon ) {
+	public static function validate( $valid, $coupon, $discounts = null ) {
 		if ( ! $coupon instanceof \WC_Coupon ) {
 			return $valid;
 		}
-		$id = $coupon->get_id();
+		if ( OrderCoupons::already_applied( $discounts, $coupon ) ) {
+			return $valid;
+		}
+		$id      = $coupon->get_id();
+		$subject = Subjects::for_discounts( $discounts );
 
 		$schedule = self::schedule_block( $coupon );
 		if ( null !== $schedule ) {
-			self::fail( $id, $schedule );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Schedule', 'moksa-coupons-for-woocommerce' ), $schedule ) );
 		}
 
-		$role = self::role_block( $coupon );
+		$role = self::role_block( $coupon, $subject );
 		if ( null !== $role ) {
-			self::fail( $id, $role );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Customer role', 'moksa-coupons-for-woocommerce' ), $role ) );
 		}
 
-		if ( function_exists( 'WC' ) && WC()->cart instanceof \WC_Cart ) {
-			$cart = self::cart_block( $coupon, WC()->cart );
+		if ( $subject->has_basket() ) {
+			$cart = self::cart_block( $coupon, $subject );
 			if ( null !== $cart ) {
-				self::fail( $id, $cart );
+				self::fail( $id, Subjects::refusal( $subject, __( 'Minimum spend or item count', 'moksa-coupons-for-woocommerce' ), $cart ) );
 			}
 		}
 
-		$customer = self::customer_block( $coupon );
+		$customer = self::customer_block( $coupon, $subject );
 		if ( null !== $customer ) {
-			self::fail( $id, $customer );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Customer order history', 'moksa-coupons-for-woocommerce' ), $customer ) );
 		}
 
-		$product = self::product_block( $coupon );
+		$product = self::product_block( $coupon, $subject );
 		if ( null !== $product ) {
-			self::fail( $id, $product );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Products or categories', 'moksa-coupons-for-woocommerce' ), $product ) );
 		}
 
-		$shipping = self::shipping_block( $coupon );
+		$shipping = self::shipping_block( $coupon, $subject );
 		if ( null !== $shipping ) {
-			self::fail( $id, $shipping );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Shipping region', 'moksa-coupons-for-woocommerce' ), $shipping ) );
 		}
 
 		$daytime = self::daytime_block( $coupon );
 		if ( null !== $daytime ) {
-			self::fail( $id, $daytime );
+			self::fail( $id, Subjects::refusal( $subject, __( 'Day and time', 'moksa-coupons-for-woocommerce' ), $daytime ) );
+		}
+
+		// An order that already names its gateway is judged on it; a cart waits for checkout.
+		$payment = self::payment_block( $coupon, $subject->payment_method() );
+		if ( null !== $payment ) {
+			self::fail( $id, Subjects::refusal( $subject, __( 'Payment method', 'moksa-coupons-for-woocommerce' ), $payment ) );
 		}
 
 		return $valid;
@@ -142,7 +156,7 @@ final class Validator {
 
 	/* ---------------- role ---------------- */
 
-	public static function role_block( \WC_Coupon $coupon ): ?string {
+	public static function role_block( \WC_Coupon $coupon, Subject $subject ): ?string {
 		if ( 'yes' !== $coupon->get_meta( Keys::ROLE_ENABLED, true ) ) {
 			return null;
 		}
@@ -152,10 +166,7 @@ final class Validator {
 		// no roles chosen" does not spuriously block everyone.
 		$roles = array_values( array_filter( (array) $coupon->get_meta( Keys::ROLE_LIST, true ), static fn( $r ): bool => is_string( $r ) && '' !== $r ) );
 
-		$user       = wp_get_current_user();
-		$user_roles = ( $user && $user->ID ) ? (array) $user->roles : array( 'guest' );
-
-		if ( self::role_is_blocked( $type, $roles, $user_roles ) ) {
+		if ( self::role_is_blocked( $type, $roles, $subject->roles() ) ) {
 			return self::msg( $coupon, Keys::ROLE_MSG, __( 'Your current account does not have permission to use this coupon.', 'moksa-coupons-for-woocommerce' ) );
 		}
 		return null;
@@ -179,7 +190,7 @@ final class Validator {
 
 	/* ---------------- cart (minimum semantics, no user operators) ---------------- */
 
-	public static function cart_block( \WC_Coupon $coupon, \WC_Cart $cart ): ?string {
+	public static function cart_block( \WC_Coupon $coupon, Subject $subject ): ?string {
 		$min_subtotal = (string) $coupon->get_meta( Keys::MIN_SUBTOTAL, true );
 		$min_qty      = (int) $coupon->get_meta( Keys::MIN_QTY, true );
 		if ( '' === $min_subtotal && $min_qty <= 0 ) {
@@ -187,9 +198,9 @@ final class Validator {
 		}
 
 		if ( '' !== $min_subtotal ) {
-			$subtotal = (float) $cart->get_subtotal();
+			$subtotal = $subject->subtotal();
 			if ( 'yes' === $coupon->get_meta( Keys::MIN_SUBTOTAL_INCL_TAX, true ) ) {
-				$subtotal += (float) $cart->get_subtotal_tax();
+				$subtotal += $subject->subtotal_tax();
 			}
 			/** Seam for multi-currency add-ons (default returns the value unchanged). */
 			$subtotal = (float) apply_filters( 'moksafocou_condition_amount', $subtotal, $coupon );
@@ -208,7 +219,7 @@ final class Validator {
 
 		if ( $min_qty > 0 ) {
 			$qty = 0;
-			foreach ( $cart->get_cart_contents() as $item ) {
+			foreach ( $subject->items() as $item ) {
 				if ( apply_filters( 'moksafocou_condition_item_valid', true, $item ) ) {
 					$qty += (int) ( $item['quantity'] ?? 0 );
 				}
@@ -231,16 +242,15 @@ final class Validator {
 
 	/* ---------------- customer history (first order / order count / total spent) ---------------- */
 
-	/** @var array<int,array{count:int,spent:float}> Per-request memo of customer paid-order history. */
+	/** @var array<string,array{count:int,spent:float}> Per-request memo of paid-order history. */
 	private static array $history_cache = array();
 
-	public static function customer_block( \WC_Coupon $coupon ): ?string {
+	public static function customer_block( \WC_Coupon $coupon, Subject $subject ): ?string {
 		if ( 'yes' !== $coupon->get_meta( Keys::CUST_ENABLED, true ) ) {
 			return null;
 		}
 
-		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
-		$history = self::customer_history( $user_id );
+		$history = self::customer_history( $subject->user_id(), $subject->excluded_order_id() );
 
 		$verdict = self::customer_verdict(
 			'yes' === $coupon->get_meta( Keys::CUST_FIRST_ONLY, true ),
@@ -258,14 +268,16 @@ final class Validator {
 	}
 
 	/**
-	 * The current customer's PAID-order count + lifetime spend (guests = 0/0). Memoized
+	 * The shopper's PAID-order count + lifetime spend (guests = 0/0), not counting the order
+	 * being edited. Memoized
 	 * per request so repeated is_coupon_valid calls don't re-query the order store.
 	 *
 	 * @return array{count:int,spent:float}
 	 */
-	private static function customer_history( int $user_id ): array {
-		if ( isset( self::$history_cache[ $user_id ] ) ) {
-			return self::$history_cache[ $user_id ];
+	private static function customer_history( int $user_id, int $excluded = 0 ): array {
+		$key = $user_id . ':' . $excluded;
+		if ( isset( self::$history_cache[ $key ] ) ) {
+			return self::$history_cache[ $key ];
 		}
 		$count = 0;
 		$spent = 0.0;
@@ -286,12 +298,19 @@ final class Validator {
 			);
 			$count  = ( is_object( $result ) && isset( $result->total ) ) ? (int) $result->total : 0;
 			$spent  = function_exists( 'wc_get_customer_total_spent' ) ? (float) wc_get_customer_total_spent( $user_id ) : 0.0;
+
+			// Both figures cover every paid order, so the one being edited comes off them.
+			$counted = Subjects::counted_order( $excluded, $user_id );
+			if ( $counted ) {
+				$count = max( 0, $count - 1 );
+				$spent = max( 0.0, $spent - (float) $counted->get_total() );
+			}
 		}
-		self::$history_cache[ $user_id ] = array(
+		self::$history_cache[ $key ] = array(
 			'count' => $count,
 			'spent' => $spent,
 		);
-		return self::$history_cache[ $user_id ];
+		return self::$history_cache[ $key ];
 	}
 
 	/**
@@ -319,7 +338,7 @@ final class Validator {
 
 	/* ---------------- product / category cart presence ---------------- */
 
-	public static function product_block( \WC_Coupon $coupon ): ?string {
+	public static function product_block( \WC_Coupon $coupon, Subject $subject ): ?string {
 		$req_products    = self::id_list( $coupon->get_meta( Keys::REQ_PRODUCTS, true ) );
 		$req_categories  = self::id_list( $coupon->get_meta( Keys::REQ_CATEGORIES, true ) );
 		$excl_products   = self::id_list( $coupon->get_meta( Keys::EXCL_PRODUCTS, true ) );
@@ -327,7 +346,7 @@ final class Validator {
 		if ( array() === $req_products && array() === $req_categories && array() === $excl_products && array() === $excl_categories ) {
 			return null;
 		}
-		if ( ! function_exists( 'WC' ) || ! WC()->cart instanceof \WC_Cart ) {
+		if ( ! $subject->has_basket() ) {
 			return null;
 		}
 
@@ -336,7 +355,7 @@ final class Validator {
 
 		$cart_products   = array();
 		$cart_categories = array();
-		foreach ( WC()->cart->get_cart_contents() as $item ) {
+		foreach ( $subject->items() as $item ) {
 			$pid = (int) ( $item['product_id'] ?? 0 );
 			$vid = (int) ( $item['variation_id'] ?? 0 );
 			if ( $pid > 0 ) {
@@ -444,7 +463,7 @@ final class Validator {
 
 	/* ---------------- shipping region (destination country) ---------------- */
 
-	public static function shipping_block( \WC_Coupon $coupon ): ?string {
+	public static function shipping_block( \WC_Coupon $coupon, Subject $subject ): ?string {
 		if ( 'yes' !== $coupon->get_meta( Keys::SHIPREGION_ENABLED, true ) ) {
 			return null;
 		}
@@ -452,10 +471,7 @@ final class Validator {
 		if ( array() === $countries ) {
 			return null;
 		}
-		if ( ! function_exists( 'WC' ) || ! ( WC()->customer instanceof \WC_Customer ) ) {
-			return null;
-		}
-		$dest = strtoupper( (string) WC()->customer->get_shipping_country() );
+		$dest = strtoupper( $subject->shipping_country() );
 		if ( '' === $dest ) {
 			return null; // Unknown destination — don't block (matches WC's lenient cart behaviour).
 		}

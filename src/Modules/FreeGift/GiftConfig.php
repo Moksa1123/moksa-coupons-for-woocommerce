@@ -25,6 +25,9 @@ final class GiftConfig {
 	public const ITEM_MODE  = 'moksafocou_gift_mode';
 	public const ITEM_VALUE = 'moksafocou_gift_value';
 
+	/* Order-line meta: coupon code the gift belongs to. */
+	public const ORDER_META = '_moksafocou_gift';
+
 	/**
 	 * @return array{enabled:bool,product_id:int,qty:int,mode:string,value:float}
 	 */

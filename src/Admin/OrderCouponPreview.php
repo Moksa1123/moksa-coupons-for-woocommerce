@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Admin;
 
+use Moksafocou\Coupon\LineSaving;
 use Moksafocou\Coupon\Meta\Keys;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,13 +18,11 @@ defined( 'ABSPATH' ) || exit;
  * template, so everything here is fully escaped.
  *
  * The saving shown per coupon falls back through the channels WooCommerce itself doesn't
- * count: WC's own discount → BOGO per-line saving → shipping-override saving (the latter
+ * count: WC's own discount → special-price saving (LineSaving) → shipping-override saving (the latter
  * recorded on the order's shipping line by the ShippingOverride module).
  */
 final class OrderCouponPreview {
 
-	/** Coupon-item meta where the BOGO module stores the real saving (WC discount = 0). */
-	private const BOGO_LINE_META = '_moksafocou_bogo_coupon_discount';
 	/** Shipping-line meta the ShippingOverride RateModifier records (mirror of RateModifier::SAVED_META). */
 	private const SHIP_SAVED_META = '_moksafocou_ship_saved';
 
@@ -46,7 +45,7 @@ final class OrderCouponPreview {
 				continue;
 			}
 			$code   = (string) $line->get_code();
-			$amount = self::effective_discount( (float) $line->get_discount(), $line->get_meta( self::BOGO_LINE_META ) );
+			$amount = LineSaving::of( $line );
 			$note   = '';
 			// A shipping-override coupon's WC discount is 0; show the shipping saved instead
 			// (once — attribute the order's shipping cut to the first shipping coupon).
@@ -75,21 +74,6 @@ final class OrderCouponPreview {
 			? substr_replace( $item_html, $rows, $pos, 0 )
 			: $item_html . '<table class="wc-order-preview-table"><tbody>' . $rows . '</tbody></table>';
 		return $data;
-	}
-
-	/**
-	 * Pure: the saving to display for a coupon line — WC's own discount when it has one,
-	 * otherwise the numeric BOGO per-line saving this plugin recorded (else 0). Shipping
-	 * savings are resolved separately (they live on the shipping line, not the coupon).
-	 *
-	 * @param float $wc_discount WC_Order_Item_Coupon::get_discount().
-	 * @param mixed $bogo_meta   Raw BOGO_LINE_META value (string|null).
-	 */
-	public static function effective_discount( float $wc_discount, $bogo_meta ): float {
-		if ( $wc_discount > 0 ) {
-			return $wc_discount;
-		}
-		return is_numeric( $bogo_meta ) ? (float) $bogo_meta : 0.0;
 	}
 
 	/**

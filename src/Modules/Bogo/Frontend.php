@@ -66,27 +66,40 @@ final class Frontend {
 		}
 
 		$coupon = new \WC_Coupon( $code );
-		$cfg    = BogoMeta::read( $coupon->get_id() );
+		$cfg    = self::config( $coupon->get_id() );
+		$units  = self::cart_units( $cart );
+		$plan   = self::plan( $cfg, $units );
 
+		$display = self::set_reward_prices( $cart, $plan['rewards'] );
+
+		self::$price_display = array() === $display ? array() : array( $code => $display );
+		self::$notices       = $plan['reward_short'] ? array( $code => self::notice_text( $cfg, $coupon, $units ) ) : array();
+	}
+
+	/**
+	 * @return array<string,mixed> The coupon's offer settings.
+	 */
+	public static function config( int $coupon_id ): array {
+		return BogoMeta::read( $coupon_id );
+	}
+
+	/**
+	 * Works out the offer for the items of a cart or an order.
+	 *
+	 * @param array<string,mixed>                                                          $cfg   From config().
+	 * @param array<int,array{key:string,qty:int,price:float,product:\WC_Product}> $units Items at full price.
+	 * @return array<string,mixed> Result of BogoCalc::compute().
+	 */
+	public static function plan( array $cfg, array $units ): array {
 		$lines = array();
-		foreach ( $cart->get_cart() as $key => $item ) {
-			$product = isset( $item['data'] ) ? $item['data'] : null;
-			if ( ! $product instanceof \WC_Product ) {
-				continue;
+		foreach ( $units as $line ) {
+			$role = Overlap::role( $line['product'], $cfg );
+			if ( 'none' !== $role ) {
+				$lines[] = $line + array( 'role' => $role );
 			}
-			$role = self::classify( $product, $cfg );
-			if ( 'none' === $role ) {
-				continue;
-			}
-			$lines[] = array(
-				'key'   => (string) $key,
-				'qty'   => (int) $item['quantity'],
-				'price' => self::base_price( (string) $key, $product ),
-				'role'  => $role,
-			);
 		}
 
-		$plan = BogoCalc::compute(
+		return BogoCalc::compute(
 			array(
 				'trigger_qty'  => $cfg['trigger_qty'],
 				'reward_qty'   => $cfg['reward_qty'],
@@ -97,49 +110,36 @@ final class Frontend {
 			),
 			$lines
 		);
-
-		$display = self::set_reward_prices( $cart, $plan['rewards'] );
-
-		self::$price_display = array() === $display ? array() : array( $code => $display );
-		self::$notices       = $plan['reward_short'] ? array( $code => self::notice_text( $cfg, $coupon ) ) : array();
-	}
-
-	private static function classify( \WC_Product $product, array $cfg ): string {
-		$pid       = $product->get_id();
-		$parent_id = $product->get_parent_id();
-		if ( self::matches( $pid, $parent_id, $cfg['trigger_product_ids'], $cfg['trigger_category_ids'] ) ) {
-			return 'trigger';
-		}
-		if ( self::matches( $pid, $parent_id, $cfg['reward_product_ids'], $cfg['reward_category_ids'] ) ) {
-			return 'reward';
-		}
-		return 'none';
 	}
 
 	/**
-	 * @param int            $pid          Product ID.
-	 * @param int            $parent_id    Parent product ID (variations), or 0.
-	 * @param array<int,int> $product_ids  Configured product IDs.
-	 * @param array<int,int> $category_ids Configured category term IDs.
+	 * What the shopper has to do to get the discount, or why there is none.
+	 *
+	 * @param array<string,mixed>            $cfg    Offer settings.
+	 * @param \WC_Coupon                     $coupon Coupon.
+	 * @param array<int,array<string,mixed>> $units  Items in the cart.
 	 */
-	private static function matches( int $pid, int $parent_id, array $product_ids, array $category_ids ): bool {
-		if ( in_array( $pid, $product_ids, true ) || ( $parent_id && in_array( $parent_id, $product_ids, true ) ) ) {
-			return true;
+	private static function notice_text( array $cfg, \WC_Coupon $coupon, array $units ): string {
+		$state = Overlap::reward_state( $cfg );
+		if ( 'none' === $state ) {
+			/* translators: %s: coupon code. */
+			return sprintf( __( 'There is no item that the Buy X Get Y offer on "%s" can discount right now.', 'moksa-coupons-for-woocommerce' ), $coupon->get_code() );
 		}
-		if ( ! empty( $category_ids ) && function_exists( 'wc_get_product_cat_ids' ) ) {
-			$terms = wc_get_product_cat_ids( $parent_id ? $parent_id : $pid );
-			if ( array_intersect( $category_ids, $terms ) ) {
-				return true;
-			}
+		if ( 'out_of_stock' === $state ) {
+			/* translators: %s: coupon code. */
+			return sprintf( __( 'The item that comes with the Buy X Get Y offer on "%s" is out of stock right now.', 'moksa-coupons-for-woocommerce' ), $coupon->get_code() );
 		}
-		return false;
-	}
-
-	private static function notice_text( array $cfg, \WC_Coupon $coupon ): string {
 		$msg = trim( (string) ( $cfg['notice_msg'] ?? '' ) );
 		if ( '' === $msg ) {
 			/* translators: %s: coupon code. */
 			$msg = sprintf( __( 'You qualify for the Buy X Get Y offer on "%s" — add the gift to your cart to get the discount.', 'moksa-coupons-for-woocommerce' ), $coupon->get_code() );
+		}
+		foreach ( $units as $unit ) {
+			if ( Overlap::on_both_sides( $unit['product'], $cfg ) ) {
+				/* translators: %s: product name. */
+				$msg .= ' ' . sprintf( __( '"%s" already counts as an item bought, so please add a different gift.', 'moksa-coupons-for-woocommerce' ), $unit['product']->get_name() );
+				break;
+			}
 		}
 		return str_replace(
 			array( '{bogo_qty}', '{coupon_code}' ),

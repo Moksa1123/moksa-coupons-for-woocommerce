@@ -36,7 +36,7 @@ final class Module extends AbstractModule {
 
 	public function boot(): void {
 		// Enforcement runs on the front-end / checkout for both classic and Block.
-		add_filter( 'woocommerce_coupon_is_valid', array( Validator::class, 'validate' ), 10, 2 );
+		add_filter( 'woocommerce_coupon_is_valid', array( Validator::class, 'validate' ), 10, 3 );
 		add_filter( 'woocommerce_coupon_error', array( Validator::class, 'block_error' ), 10, 3 );
 		// Payment-method condition can only be checked at checkout (the gateway is unknown at
 		// cart-apply time): classic posts $data['payment_method']; the Block/Store API builds

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\DiscountTiers;
 
+use Moksafocou\Coupon\CartOffer;
 use Moksafocou\Coupon\Meta\Keys;
 use Moksafocou\Support\Tiers;
 
@@ -31,7 +32,8 @@ final class Engine {
 	private static array $active = array();
 
 	public static function boot(): void {
-		add_action( 'woocommerce_before_calculate_totals', array( self::class, 'register' ), 9 );
+		// After special-price offers (11) and free gifts (20) have set their prices.
+		add_action( 'woocommerce_before_calculate_totals', array( self::class, 'register' ), 25 );
 		add_filter( 'woocommerce_coupon_get_discount_amount', array( self::class, 'apply' ), 20, 5 );
 	}
 
@@ -53,41 +55,61 @@ final class Engine {
 			if ( 'yes' !== $coupon->get_meta( Keys::TIERS_ENABLED, true ) ) {
 				continue;
 			}
-			$tiers = Tiers::in_effect( Tiers::parse( (string) $coupon->get_meta( Keys::TIERS, true ) ) );
-			$basis = Tiers::basis( $coupon->get_meta( Keys::TIERS_BASIS, true ) );
-			$mode  = (string) $coupon->get_meta( Keys::TIERS_TARGET_MODE, true );
-			$mode  = in_array( $mode, array( 'products', 'categories' ), true ) ? $mode : 'all';
+			$scope = self::scope( $coupon );
+			$base  = self::targeted_subtotal( $cart, $scope['mode'], $scope['products'], $scope['categories'] );
+			$tier  = self::tier( $coupon, $subtotal, $qty, $weight, $base );
 
-			$products   = self::ids( $coupon->get_meta( Keys::TIERS_TARGET_PRODUCTS, true ) );
-			$categories = self::ids( $coupon->get_meta( Keys::TIERS_TARGET_CATEGORIES, true ) );
-			$base       = self::targeted_subtotal( $cart, $mode, $products, $categories );
-
-			$measure  = 'quantity' === $basis ? (float) $qty : ( 'weight' === $basis ? $weight : $subtotal );
-			$resolved = Tiers::resolve( $tiers, $measure, $base );
-
-			$value = (float) $resolved['value'];
-			if ( 'percent' === $resolved['kind'] ) {
-				/**
-				 * Filter the resolved tier percent for a coupon before it is applied (e.g. a
-				 * loyalty bump for VIP customers). Only fires for percent-kind tiers.
-				 *
-				 * @param float      $value    Resolved percent-off for the active tier.
-				 * @param \WC_Coupon $coupon   The coupon.
-				 * @param float      $subtotal Cart subtotal.
-				 * @param int        $qty      Cart quantity.
-				 */
-				$value = (float) apply_filters( 'moksafocou_tier_percent', $value, $coupon, $subtotal, $qty );
-			}
-
-			self::$active[ $coupon->get_code() ] = array(
-				'kind'       => (string) $resolved['kind'],
-				'value'      => $value,
-				'base'       => $base,
-				'mode'       => $mode,
-				'products'   => $products,
-				'categories' => $categories,
-			);
+			self::$active[ $coupon->get_code() ] = $tier + array( 'base' => $base ) + $scope;
 		}
+	}
+
+	/**
+	 * The products or categories a coupon's tiers are limited to.
+	 *
+	 * @return array{mode:string,products:array<int,int>,categories:array<int,int>}
+	 */
+	public static function scope( \WC_Coupon $coupon ): array {
+		$mode = (string) $coupon->get_meta( Keys::TIERS_TARGET_MODE, true );
+		return array(
+			'mode'       => in_array( $mode, array( 'products', 'categories' ), true ) ? $mode : 'all',
+			'products'   => self::ids( $coupon->get_meta( Keys::TIERS_TARGET_PRODUCTS, true ) ),
+			'categories' => self::ids( $coupon->get_meta( Keys::TIERS_TARGET_CATEGORIES, true ) ),
+		);
+	}
+
+	/**
+	 * The tier a coupon gives for these figures, whether they come from a cart or an order.
+	 *
+	 * @param \WC_Coupon $coupon   The coupon.
+	 * @param float      $subtotal Cart or order subtotal.
+	 * @param int        $qty      Cart or order quantity.
+	 * @param float      $weight   Cart or order weight.
+	 * @param float      $base     Amount the tier discounts: the lines within the coupon's scope.
+	 * @param int|null   $at       Time whose dated tiers count: now, or when the order was placed.
+	 * @return array{kind:string,value:float}
+	 */
+	public static function tier( \WC_Coupon $coupon, float $subtotal, int $qty, float $weight, float $base, ?int $at = null ): array {
+		$tiers    = Tiers::in_effect( Tiers::parse( (string) $coupon->get_meta( Keys::TIERS, true ) ), $at );
+		$basis    = Tiers::basis( $coupon->get_meta( Keys::TIERS_BASIS, true ) );
+		$measure  = 'quantity' === $basis ? (float) $qty : ( 'weight' === $basis ? $weight : $subtotal );
+		$resolved = Tiers::resolve( $tiers, $measure, $base );
+		$value    = (float) $resolved['value'];
+		if ( 'percent' === $resolved['kind'] ) {
+			/**
+			 * Filter the resolved tier percent for a coupon before it is applied (e.g. a
+			 * loyalty bump for VIP customers). Only fires for percent-kind tiers.
+			 *
+			 * @param float      $value    Resolved percent-off for the active tier.
+			 * @param \WC_Coupon $coupon   The coupon.
+			 * @param float      $subtotal Cart or order subtotal.
+			 * @param int        $qty      Cart or order quantity.
+			 */
+			$value = (float) apply_filters( 'moksafocou_tier_percent', $value, $coupon, $subtotal, $qty );
+		}
+		return array(
+			'kind'  => (string) $resolved['kind'],
+			'value' => $value,
+		);
 	}
 
 	/**
@@ -107,7 +129,7 @@ final class Engine {
 	}
 
 	/**
-	 * The cart's subtotal (Σ price × qty), total quantity and total weight — the three bases a
+	 * The cart's subtotal (Σ price × qty, at full price when a special-price offer lowered it), total quantity and total weight — the three bases a
 	 * tier ladder can be measured against. Shared so the runtime and the nudge agree exactly.
 	 *
 	 * @param \WC_Cart $cart
@@ -126,7 +148,7 @@ final class Engine {
 				$weight   += (float) $product->get_weight() * $count;
 			}
 		}
-		return array( $subtotal, $qty, $weight );
+		return array( $subtotal + CartOffer::saving(), $qty, $weight );
 	}
 
 	/**

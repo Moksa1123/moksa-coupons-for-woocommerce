@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\DiscountTiers;
 
+use Moksafocou\Coupon\OrderPercent;
 use Moksafocou\Modules\AbstractModule;
 use Moksafocou\Admin\CouponSections;
 
@@ -35,6 +36,7 @@ final class Module extends AbstractModule {
 
 	public function boot(): void {
 		Engine::boot();
+		OrderPercent::use_tiers();
 
 		/**
 		 * Two independent switches, each covering the classic AND the block cart / checkout, so a

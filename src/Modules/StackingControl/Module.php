@@ -35,7 +35,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function boot(): void {
-		add_filter( 'woocommerce_coupon_is_valid', array( Validator::class, 'validate' ), 12, 2 );
+		add_filter( 'woocommerce_coupon_is_valid', array( Validator::class, 'validate' ), 12, 3 );
 		add_filter( 'woocommerce_coupon_error', array( Validator::class, 'block_error' ), 12, 3 );
 
 		// Coupon edit screen only (view and save): other admin pages never read the field classes.

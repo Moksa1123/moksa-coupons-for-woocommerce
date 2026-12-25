@@ -4,6 +4,8 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\Reports;
 
+use Moksafocou\Coupon\LineSaving;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -78,7 +80,7 @@ final class ReportService {
 					if ( $item instanceof \WC_Order_Item_Coupon ) {
 						$lines[] = array(
 							'code'     => (string) $item->get_code(),
-							'discount' => (float) $item->get_discount(),
+							'discount' => LineSaving::of( $item ),
 						);
 					}
 				}
@@ -154,7 +156,7 @@ final class ReportService {
 				$discount = 0.0;
 				foreach ( $coupons as $item ) {
 					if ( $item instanceof \WC_Order_Item_Coupon ) {
-						$discount += (float) $item->get_discount();
+						$discount += LineSaving::of( $item );
 					}
 				}
 				$created = $order->get_date_created();
@@ -246,7 +248,7 @@ final class ReportService {
 						);
 					}
 					$camps[ $campaign ]['coupons'][ strtolower( (string) $item->get_code() ) ] = true;
-					$camps[ $campaign ]['discount'] += (float) $item->get_discount();
+					$camps[ $campaign ]['discount'] += LineSaving::of( $item );
 					if ( ! isset( $seen[ $campaign ] ) ) {
 						++$camps[ $campaign ]['orders'];
 						$camps[ $campaign ]['revenue'] += $order_total;

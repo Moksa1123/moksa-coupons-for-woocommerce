@@ -4,7 +4,11 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\AdvancedRules;
 
+use Moksafocou\Coupon\CartSubject;
 use Moksafocou\Coupon\Meta\Keys;
+use Moksafocou\Coupon\OrderCoupons;
+use Moksafocou\Coupon\Subject;
+use Moksafocou\Coupon\Subjects;
 use Moksafocou\Support\Rules;
 use Moksafocou\Support\SiteTime;
 
@@ -26,11 +30,11 @@ final class Engine {
 	/** @var array<int,string> coupon id => customer-facing message, for the Block error filter. */
 	private static array $last_error = array();
 
-	/** @var array<int,array{count:int,spent:float}> Per-request memo of customer paid-order history. */
+	/** @var array<string,array{count:int,spent:float}> Per-request memo of paid-order history. */
 	private static array $history = array();
 
 	public static function boot(): void {
-		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'validate_cart' ), 12, 2 );
+		add_filter( 'woocommerce_coupon_is_valid', array( self::class, 'validate_cart' ), 12, 3 );
 		add_filter( 'woocommerce_coupon_error', array( self::class, 'block_error' ), 12, 3 );
 		add_action( 'woocommerce_after_checkout_validation', array( self::class, 'validate_checkout_classic' ), 12, 2 );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( self::class, 'validate_checkout_store' ), 12, 2 );
@@ -43,7 +47,10 @@ final class Engine {
 	 * @param mixed $coupon
 	 * @return mixed
 	 */
-	public static function validate_cart( $valid, $coupon ) {
+	public static function validate_cart( $valid, $coupon, $discounts = null ) {
+		if ( $coupon instanceof \WC_Coupon && OrderCoupons::already_applied( $discounts, $coupon ) ) {
+			return $valid;
+		}
 		if ( ! $coupon instanceof \WC_Coupon || 'yes' !== $coupon->get_meta( Keys::RULES_ENABLED, true ) ) {
 			return $valid;
 		}
@@ -51,8 +58,12 @@ final class Engine {
 		if ( array() === $set['groups'] ) {
 			return $valid;
 		}
-		if ( ! Rules::evaluate( $set, self::context( null, $set, $coupon ), true ) ) {
-			self::fail( $coupon->get_id(), self::message( $coupon ) );
+		$subject = Subjects::for_discounts( $discounts );
+		$payment = $subject->payment_method();
+		$context = self::context( $subject, '' === $payment ? null : $payment, $set, $coupon );
+		if ( ! Rules::evaluate( $set, $context, '' === $payment ) ) {
+			$failed = self::failed_rules( $set, $context, '' === $payment );
+			self::fail( $coupon->get_id(), Subjects::refusal( $subject, $failed, self::message( $coupon ) ) );
 		}
 		return $valid;
 	}
@@ -134,11 +145,32 @@ final class Engine {
 				continue;
 			}
 			$set = Rules::parse( (string) $coupon->get_meta( Keys::RULES, true ) );
-			if ( array() !== $set['groups'] && ! Rules::evaluate( $set, self::context( $chosen, $set, $coupon ), false ) ) {
+			if ( array() !== $set['groups'] && ! Rules::evaluate( $set, self::context( new CartSubject(), $chosen, $set, $coupon ), false ) ) {
 				return self::message( $coupon );
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The names of the rules that do not hold, for someone editing an order.
+	 *
+	 * @param array{groups:array<int,mixed>} $set
+	 * @param array<string,mixed>           $context
+	 */
+	private static function failed_rules( array $set, array $context, bool $defer_payment ): string {
+		$spec  = Fields::type_spec();
+		$names = array();
+		foreach ( $set['groups'] as $group ) {
+			foreach ( $group['rules'] as $rule ) {
+				$alone = array( 'groups' => array( array( 'rules' => array( $rule ) ) ) );
+				if ( ! Rules::evaluate( $alone, $context, $defer_payment ) ) {
+					$names[] = $spec[ $rule['type'] ]['label'] ?? $rule['type'];
+				}
+			}
+		}
+		// %l joins a list the way the site's language writes one.
+		return wp_sprintf( '%l', array_values( array_unique( $names ) ) );
 	}
 
 	private static function message( \WC_Coupon $coupon ): string {
@@ -165,11 +197,12 @@ final class Engine {
 	 * expensive fields (purchase history, shipping zone, hours-since, custom taxonomy / meta)
 	 * are computed — only when a rule actually needs them.
 	 *
+	 * @param Subject                        $subject Who and what is being judged.
 	 * @param string|null                    $payment Chosen gateway id at checkout, or null at cart time.
 	 * @param array{groups:array<int,mixed>} $set     The parsed rule set.
 	 * @return array<string,mixed>
 	 */
-	private static function context( ?string $payment, array $set = array(), ?\WC_Coupon $coupon = null ): array {
+	private static function context( Subject $subject, ?string $payment, array $set = array(), ?\WC_Coupon $coupon = null ): array {
 		$types = Rules::types_used( $set );
 		$now   = SiteTime::now_parts();
 		$parts = array(
@@ -184,7 +217,7 @@ final class Engine {
 			'applied_coupons'        => array(),
 			'country'                => '',
 			'shipping_zone'          => '',
-			'roles'                  => self::current_roles(),
+			'roles'                  => $subject->roles(),
 			'order_count'            => 0,
 			'total_spent'            => 0.0,
 			'ordered_products'       => array(),
@@ -201,13 +234,12 @@ final class Engine {
 			'payment'                => $payment,
 		);
 
-		if ( function_exists( 'WC' ) && WC()->cart instanceof \WC_Cart ) {
-			$cart                     = WC()->cart;
-			$parts['subtotal']        = (float) $cart->get_subtotal();
-			$parts['qty']             = (int) $cart->get_cart_contents_count();
-			$parts['weight']          = (float) $cart->get_cart_contents_weight();
-			$parts['applied_coupons'] = array_map( 'strtolower', (array) $cart->get_applied_coupons() );
-			foreach ( $cart->get_cart_contents() as $item ) {
+		if ( $subject->has_basket() ) {
+			$parts['subtotal']        = $subject->subtotal();
+			$parts['qty']             = $subject->quantity();
+			$parts['weight']          = $subject->weight();
+			$parts['applied_coupons'] = array_map( 'strtolower', $subject->applied_coupons() );
+			foreach ( $subject->items() as $item ) {
 				$pid = (int) ( $item['product_id'] ?? 0 );
 				$vid = (int) ( $item['variation_id'] ?? 0 );
 				$qty = (int) ( $item['quantity'] ?? 0 );
@@ -233,28 +265,26 @@ final class Engine {
 				}
 			}
 		}
-		if ( function_exists( 'WC' ) && WC()->customer instanceof \WC_Customer ) {
-			$parts['country'] = strtoupper( (string) WC()->customer->get_shipping_country() );
-		}
+		$parts['country'] = strtoupper( $subject->shipping_country() );
 
-		$history              = self::customer_history();
+		$history              = self::customer_history( $subject );
 		$parts['order_count'] = $history['count'];
 		$parts['total_spent'] = $history['spent'];
 
 		if ( in_array( 'shipping_zone', $types, true ) ) {
-			$parts['shipping_zone'] = self::matched_zone();
+			$parts['shipping_zone'] = $subject->shipping_zone();
 		}
 		if ( array() !== array_intersect( $types, array( 'ordered_product', 'ordered_category', 'category_spent' ) ) ) {
-			$ph                          = self::purchase_history();
+			$ph                          = self::purchase_history( $subject );
 			$parts['ordered_products']   = $ph['products'];
 			$parts['ordered_categories'] = $ph['categories'];
 			$parts['category_spent']     = $ph['category_spent'];
 		}
 		if ( in_array( 'hours_since_registered', $types, true ) ) {
-			$parts['hours_since_registered'] = self::hours_since_registered();
+			$parts['hours_since_registered'] = self::hours_since_registered( $subject->user_id() );
 		}
 		if ( in_array( 'hours_since_last_order', $types, true ) ) {
-			$parts['hours_since_last_order'] = self::hours_since_last_order();
+			$parts['hours_since_last_order'] = self::hours_since_last_order( $subject );
 		}
 
 		$refs = Rules::value_refs( $set );
@@ -262,10 +292,10 @@ final class Engine {
 			$parts['taxonomy_terms'] = self::taxonomy_terms( $parts['products'], $refs['taxonomies'] );
 		}
 		if ( array() !== $refs['user_meta'] ) {
-			$parts['user_meta'] = self::user_meta_map( $refs['user_meta'] );
+			$parts['user_meta'] = self::user_meta_map( $refs['user_meta'], $subject->user_id() );
 		}
 		if ( array() !== $refs['cart_meta'] ) {
-			$parts['cart_item_meta'] = self::cart_item_meta_map( $refs['cart_meta'] );
+			$parts['cart_item_meta'] = self::cart_item_meta_map( $refs['cart_meta'], $subject );
 		}
 
 		return $parts;
@@ -303,14 +333,13 @@ final class Engine {
 	}
 
 	/**
-	 * The current user's value for each referenced user-meta key.
+	 * The shopper's value for each referenced user-meta key.
 	 *
 	 * @param array<int,string> $keys
 	 * @return array<string,string>
 	 */
-	private static function user_meta_map( array $keys ): array {
-		$out     = array();
-		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+	private static function user_meta_map( array $keys, int $user_id ): array {
+		$out = array();
 		if ( $user_id <= 0 || ! function_exists( 'get_user_meta' ) ) {
 			return $out;
 		}
@@ -327,15 +356,12 @@ final class Engine {
 	 * @param array<int,string> $keys
 	 * @return array<string,array<int,string>>
 	 */
-	private static function cart_item_meta_map( array $keys ): array {
+	private static function cart_item_meta_map( array $keys, Subject $subject ): array {
 		$out = array();
 		foreach ( $keys as $key ) {
 			$out[ $key ] = array();
 		}
-		if ( ! function_exists( 'WC' ) || ! ( WC()->cart instanceof \WC_Cart ) ) {
-			return $out;
-		}
-		foreach ( WC()->cart->get_cart_contents() as $item ) {
+		foreach ( $subject->items() as $item ) {
 			foreach ( $keys as $key ) {
 				if ( isset( $item[ $key ] ) && is_scalar( $item[ $key ] ) ) {
 					$value = (string) $item[ $key ];
@@ -348,22 +374,8 @@ final class Engine {
 		return $out;
 	}
 
-	/** The shipping zone id matching the cart's destination, or '' (no zone / no cart). */
-	private static function matched_zone(): string {
-		if ( ! function_exists( 'WC' ) || ! ( WC()->cart instanceof \WC_Cart ) || ! class_exists( '\WC_Shipping_Zones' ) ) {
-			return '';
-		}
-		foreach ( WC()->cart->get_shipping_packages() as $package ) {
-			$zone = \WC_Shipping_Zones::get_zone_matching_package( $package );
-			if ( $zone ) {
-				return (string) $zone->get_id();
-			}
-		}
-		return '';
-	}
-
-	/** @var array{products:array<int,int>,categories:array<int,int>,category_spent:array<int,float>}|null */
-	private static ?array $purchase = null;
+	/** @var array<string,array{products:array<int,int>,categories:array<int,int>,category_spent:array<int,float>}> Per shopper. */
+	private static array $purchase = array();
 
 	/**
 	 * Upper bound on how many of a customer's paid orders the rule engine loads into memory
@@ -376,19 +388,20 @@ final class Engine {
 	}
 
 	/**
-	 * The current customer's purchased product ids, category ids and per-category spend (paid
+	 * The shopper's purchased product ids, category ids and per-category spend (paid
 	 * orders). Memoized per request — one scan covers all three derived fields.
 	 *
 	 * @return array{products:array<int,int>,categories:array<int,int>,category_spent:array<int,float>}
 	 */
-	private static function purchase_history(): array {
-		if ( null !== self::$purchase ) {
-			return self::$purchase;
+	private static function purchase_history( Subject $subject ): array {
+		$user_id = $subject->user_id();
+		$key     = $user_id . ':' . $subject->excluded_order_id();
+		if ( isset( self::$purchase[ $key ] ) ) {
+			return self::$purchase[ $key ];
 		}
 		$products   = array();
 		$categories = array();
 		$cat_spent  = array();
-		$user_id    = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 		if ( $user_id > 0 && function_exists( 'wc_get_orders' ) && function_exists( 'wc_get_is_paid_statuses' ) ) {
 			$orders = wc_get_orders(
 				array(
@@ -400,7 +413,7 @@ final class Engine {
 				)
 			);
 			foreach ( $orders as $order ) {
-				if ( ! $order instanceof \WC_Order ) {
+				if ( ! $order instanceof \WC_Order || $order->get_id() === $subject->excluded_order_id() ) {
 					continue;
 				}
 				foreach ( $order->get_items() as $item ) {
@@ -424,16 +437,15 @@ final class Engine {
 				}
 			}
 		}
-		self::$purchase = array(
+		self::$purchase[ $key ] = array(
 			'products'       => $products,
 			'categories'     => $categories,
 			'category_spent' => $cat_spent,
 		);
-		return self::$purchase;
+		return self::$purchase[ $key ];
 	}
 
-	private static function hours_since_registered(): float {
-		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+	private static function hours_since_registered( int $user_id ): float {
 		if ( $user_id <= 0 || ! function_exists( 'get_userdata' ) ) {
 			return self::HOURS_NONE;
 		}
@@ -445,8 +457,8 @@ final class Engine {
 		return $ts ? max( 0.0, ( time() - $ts ) / 3600 ) : self::HOURS_NONE;
 	}
 
-	private static function hours_since_last_order(): float {
-		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+	private static function hours_since_last_order( Subject $subject ): float {
+		$user_id = $subject->user_id();
 		if ( $user_id <= 0 || ! function_exists( 'wc_get_orders' ) || ! function_exists( 'wc_get_is_paid_statuses' ) ) {
 			return self::HOURS_NONE;
 		}
@@ -455,35 +467,29 @@ final class Engine {
 				'customer_id' => $user_id,
 				'status'      => wc_get_is_paid_statuses(),
 				'type'        => 'shop_order',
-				'limit'       => 1,
+				// Two, in case the newest is the order being edited.
+				'limit'       => 2,
 				'orderby'     => 'date',
 				'order'       => 'DESC',
 				'return'      => 'objects',
 			)
 		);
-		if ( empty( $orders ) || ! $orders[0] instanceof \WC_Order ) {
+
+		$excluded = $subject->excluded_order_id();
+		$orders   = array_values( array_filter( $orders, static fn( $order ): bool => $order instanceof \WC_Order && $order->get_id() !== $excluded ) );
+		if ( empty( $orders ) ) {
 			return self::HOURS_NONE;
 		}
 		$date = $orders[0]->get_date_created();
 		return $date ? max( 0.0, ( time() - $date->getTimestamp() ) / 3600 ) : self::HOURS_NONE;
 	}
 
-	/** @return array<int,string> */
-	private static function current_roles(): array {
-		if ( function_exists( 'wp_get_current_user' ) ) {
-			$user = wp_get_current_user();
-			if ( $user && $user->ID ) {
-				return (array) $user->roles;
-			}
-		}
-		return array( 'guest' );
-	}
-
 	/** @return array{count:int,spent:float} */
-	private static function customer_history(): array {
-		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
-		if ( isset( self::$history[ $user_id ] ) ) {
-			return self::$history[ $user_id ];
+	private static function customer_history( Subject $subject ): array {
+		$user_id = $subject->user_id();
+		$key     = $user_id . ':' . $subject->excluded_order_id();
+		if ( isset( self::$history[ $key ] ) ) {
+			return self::$history[ $key ];
 		}
 		$count = 0;
 		$spent = 0.0;
@@ -504,15 +510,18 @@ final class Engine {
 			$orders = ( is_object( $result ) && isset( $result->orders ) ) ? $result->orders : array();
 			$count  = ( is_object( $result ) && isset( $result->total ) ) ? (int) $result->total : count( $orders );
 			foreach ( $orders as $order ) {
-				if ( $order instanceof \WC_Order ) {
+				if ( $order instanceof \WC_Order && $order->get_id() !== $subject->excluded_order_id() ) {
 					$spent += (float) $order->get_total();
 				}
 			}
+			if ( Subjects::counted_order( $subject->excluded_order_id(), $user_id ) ) {
+				$count = max( 0, $count - 1 );
+			}
 		}
-		self::$history[ $user_id ] = array(
+		self::$history[ $key ] = array(
 			'count' => $count,
 			'spent' => $spent,
 		);
-		return self::$history[ $user_id ];
+		return self::$history[ $key ];
 	}
 }

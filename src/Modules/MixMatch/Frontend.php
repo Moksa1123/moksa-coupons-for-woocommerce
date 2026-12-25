@@ -65,25 +65,38 @@ final class Frontend {
 		}
 
 		$coupon = new \WC_Coupon( $code );
-		$cfg    = MixMatchMeta::read( $coupon->get_id() );
+		$cfg    = self::config( $coupon->get_id() );
+		$plan   = self::plan( $cfg, self::cart_units( $cart ) );
 
+		$display = self::set_reward_prices( $cart, $plan['rewards'] );
+
+		self::$price_display = array() === $display ? array() : array( $code => $display );
+		self::$notices       = $plan['short'] ? array( $code => self::notice_text( $cfg, $coupon ) ) : array();
+	}
+
+	/**
+	 * @return array<string,mixed> The coupon's offer settings.
+	 */
+	public static function config( int $coupon_id ): array {
+		return MixMatchMeta::read( $coupon_id );
+	}
+
+	/**
+	 * Works out the offer for the items of a cart or an order.
+	 *
+	 * @param array<string,mixed>                                                          $cfg   From config().
+	 * @param array<int,array{key:string,qty:int,price:float,product:\WC_Product}> $units Items at full price.
+	 * @return array<string,mixed> Result of MixMatchCalc::compute().
+	 */
+	public static function plan( array $cfg, array $units ): array {
 		$lines = array();
-		foreach ( $cart->get_cart() as $key => $item ) {
-			$product = isset( $item['data'] ) ? $item['data'] : null;
-			if ( ! $product instanceof \WC_Product ) {
-				continue;
+		foreach ( $units as $line ) {
+			if ( self::is_member( $line['product'], $cfg ) ) {
+				$lines[] = $line;
 			}
-			if ( ! self::is_member( $product, $cfg ) ) {
-				continue;
-			}
-			$lines[] = array(
-				'key'   => (string) $key,
-				'qty'   => (int) $item['quantity'],
-				'price' => self::base_price( (string) $key, $product ),
-			);
 		}
 
-		$plan = MixMatchCalc::compute(
+		return MixMatchCalc::compute(
 			array(
 				'qty'          => $cfg['qty'],
 				'price_mode'   => $cfg['price_mode'],
@@ -93,11 +106,6 @@ final class Frontend {
 			),
 			$lines
 		);
-
-		$display = self::set_reward_prices( $cart, $plan['rewards'] );
-
-		self::$price_display = array() === $display ? array() : array( $code => $display );
-		self::$notices       = $plan['short'] ? array( $code => self::notice_text( $cfg, $coupon ) ) : array();
 	}
 
 	/** Whether a product is a member of the set. Empty config (no products AND no categories) = all. */

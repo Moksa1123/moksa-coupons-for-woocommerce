@@ -177,7 +177,7 @@ final class Fields {
 				'label'       => __( 'Minimum cart subtotal', 'moksa-coupons-for-woocommerce' ),
 				'data_type'   => 'price',
 				'desc_tip'    => true,
-				'description' => __( 'Note: this differs in meaning from WooCommerce\'s native "minimum spend" (you can choose whether tax is included), so do not set both at the same time.', 'moksa-coupons-for-woocommerce' ),
+				'description' => __( 'Note: this differs in meaning from WooCommerce\'s native "minimum spend" (you can choose whether tax is included), so do not set both at the same time.', 'moksa-coupons-for-woocommerce' ) . ' ' . __( 'Both are checked before Buy X Get Y, Nth-item and Mix & Match discounts are taken off.', 'moksa-coupons-for-woocommerce' ),
 			)
 		);
 		woocommerce_wp_checkbox(

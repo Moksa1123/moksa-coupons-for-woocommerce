@@ -28,6 +28,8 @@ final class Upgrade {
 		self::remove_legacy_chat_options();
 		self::remove_legacy_mcp_switch();
 		self::start_coupon_index();
+		// Figures cached by the previous version may have been added up differently.
+		\Moksafocou\Modules\Reports\ReportService::flush();
 
 		update_option( self::OPTION, MOKSAFOCOU_VERSION, true );
 	}

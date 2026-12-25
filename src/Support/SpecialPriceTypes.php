@@ -4,6 +4,8 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Support;
 
+use Moksafocou\Coupon\OrderSpecialPrice;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -49,9 +51,17 @@ final class SpecialPriceTypes {
 	 * BEFORE this one, reject this one. Reaching $coupon's own code first means it is the kept one.
 	 * 0-discount is never a reason to reject (these coupons keep a 0 nominal amount).
 	 *
-	 * @throws \Exception When a different special-price coupon already holds the cart.
+	 * @param \WC_Coupon              $coupon Coupon being applied.
+	 * @param \WC_Abstract_Order|null $order  The order it is applied to, or null for the cart.
+	 * @throws \Exception When a different special-price coupon already holds the cart or order.
 	 */
-	public static function assert_single( \WC_Coupon $coupon ): void {
+	public static function assert_single( \WC_Coupon $coupon, ?\WC_Abstract_Order $order = null ): void {
+		if ( null !== $order ) {
+			if ( '' !== OrderSpecialPrice::other_on( $order, $coupon ) ) {
+				throw new \Exception( esc_html( self::single_message() ) );
+			}
+			return;
+		}
 		if ( ! function_exists( 'WC' ) || ! ( WC()->cart instanceof \WC_Cart ) ) {
 			return;
 		}
@@ -62,8 +72,12 @@ final class SpecialPriceTypes {
 			}
 			$other = self::safe_coupon( (string) $applied_code );
 			if ( $other instanceof \WC_Coupon && self::is_special( $other ) ) {
-				throw new \Exception( esc_html__( 'Only one special-discount coupon (Buy X Get Y / Nth-item discount / Mix & Match) can be used at a time.', 'moksa-coupons-for-woocommerce' ) );
+				throw new \Exception( esc_html( self::single_message() ) );
 			}
 		}
+	}
+
+	private static function single_message(): string {
+		return __( 'Only one special-discount coupon (Buy X Get Y / Nth-item discount / Mix & Match) can be used at a time.', 'moksa-coupons-for-woocommerce' );
 	}
 }

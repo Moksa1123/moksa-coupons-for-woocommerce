@@ -51,7 +51,7 @@ final class Fields {
 				'id'          => Keys::GIFT_ENABLED,
 				'value'       => $cfg['enabled'] ? 'yes' : '',
 				'label'       => __( 'Enable gift', 'moksa-coupons-for-woocommerce' ),
-				'description' => __( 'When this coupon is applied, automatically add the gift below to the cart (customers cannot change the quantity or remove it; it is withdrawn automatically when the coupon is removed).', 'moksa-coupons-for-woocommerce' ),
+				'description' => __( 'When this coupon is applied, automatically add the gift below to the cart (customers cannot change the quantity or remove it; it is withdrawn automatically when the coupon is removed). While the gift is out of stock the coupon cannot be used at all, even if it also gives a discount. If the gift runs out while the coupon is in a cart, the coupon is removed and the customer is told.', 'moksa-coupons-for-woocommerce' ),
 			)
 		);
 		$this->product_field( Keys::GIFT_PRODUCT_ID, __( 'Gift product', 'moksa-coupons-for-woocommerce' ), $cfg['product_id'] );

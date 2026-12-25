@@ -10,8 +10,8 @@ use Moksafocou\Coupon\Meta\Keys;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Writes ONE private order note summarising the plugin's special-effect coupons (BOGO,
- * shipping override, free gift) whenever an order is placed. These effects are invisible
+ * Writes ONE private order note summarising the plugin's special-effect coupons (BOGO, Nth item,
+ * Mix & Match, shipping override, free gift) whenever an order is placed. These effects are invisible
  * in WooCommerce's own order data (their discount is 0 — the saving is a lowered line
  * price / shipping / an added gift), so the note gives the merchant an audit trail.
  *
@@ -90,6 +90,17 @@ final class OrderCouponNote {
 					self::money( (float) $bogo_saving )
 				);
 				continue;
+			}
+
+			// Nth item and Mix & Match: WooCommerce's own discount is 0, the saving is on the line.
+			$saving = (float) $item->get_discount() > 0.0 ? 0.0 : LineSaving::of( $item );
+			if ( $saving > 0.0 ) {
+				$lines[] = sprintf(
+					/* translators: 1: coupon code, 2: formatted saving. */
+					__( 'Special-price offer "%1$s": save %2$s', 'moksa-coupons-for-woocommerce' ),
+					$code,
+					self::money( $saving )
+				);
 			}
 
 			if ( 0 === $coupon->get_id() ) {

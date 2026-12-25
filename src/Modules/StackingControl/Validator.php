@@ -4,6 +4,11 @@ declare( strict_types=1 );
 
 namespace Moksafocou\Modules\StackingControl;
 
+use Moksafocou\Coupon\OrderCoupons;
+use Moksafocou\Coupon\OrderSubject;
+use Moksafocou\Coupon\Subject;
+use Moksafocou\Coupon\Subjects;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -27,21 +32,23 @@ final class Validator {
 	 * @return mixed
 	 * @throws \Exception When the coupon conflicts with an already-applied coupon.
 	 */
-	public static function validate( $valid, $coupon ) {
+	public static function validate( $valid, $coupon, $discounts = null ) {
 		if ( ! $coupon instanceof \WC_Coupon ) {
 			return $valid;
 		}
-		if ( ! function_exists( 'WC' ) || ! WC()->cart instanceof \WC_Cart ) {
-			return $valid; // No cart context (e.g. admin save) — nothing to stack against.
+		if ( OrderCoupons::already_applied( $discounts, $coupon ) ) {
+			return $valid;
 		}
-		$conflict = self::conflict( $coupon, WC()->cart );
+		$subject  = Subjects::for_discounts( $discounts );
+		$conflict = self::conflict( $coupon, $subject );
 		if ( null === $conflict ) {
 			return $valid;
 		}
 
 		$id  = $coupon->get_id();
 		$cfg = StackConfig::read( $coupon );
-		$msg = '' !== trim( $cfg['msg'] )
+		// The coupon's own message is written for shoppers; an order editor needs the other code.
+		$msg = '' !== trim( $cfg['msg'] ) && ! $subject instanceof OrderSubject
 			? $cfg['msg']
 			: sprintf(
 				/* translators: %s: the conflicting coupon code. */
@@ -54,14 +61,14 @@ final class Validator {
 
 	/**
 	 * The conflicting already-applied coupon code, or null. Builds the "others" rule
-	 * set from the cart's applied coupons (excluding the one under validation).
+	 * set from the coupons on the basket (excluding the one under validation).
 	 */
-	public static function conflict( \WC_Coupon $coupon, \WC_Cart $cart ): ?string {
+	public static function conflict( \WC_Coupon $coupon, Subject $subject ): ?string {
 		$code = StackConfig::normalize( $coupon->get_code() );
 		$self = StackConfig::read( $coupon );
 
 		$others = array();
-		foreach ( $cart->get_applied_coupons() as $applied_code ) {
+		foreach ( $subject->applied_coupons() as $applied_code ) {
 			$norm = StackConfig::normalize( (string) $applied_code );
 			if ( $norm === $code || '' === $norm ) {
 				continue;

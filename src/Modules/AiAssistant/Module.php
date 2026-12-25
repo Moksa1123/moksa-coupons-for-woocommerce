@@ -92,7 +92,7 @@ final class Module extends AbstractModule {
 		if ( ! did_action( 'wp_abilities_api_init' ) && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 			return $names;
 		}
-		$prefixes = (array) apply_filters( 'moksafocou_ai_platform_namespaces', [ 'points/', 'member/', 'groupbuy/' ] );
+		$prefixes = (array) apply_filters( 'moksafocou_ai_platform_namespaces', [ 'points/', 'member/', 'groupbuy/', 'moksafogrp/' ] );
 		foreach ( wp_get_abilities() as $ability ) {
 			if ( ! is_object( $ability ) || ! method_exists( $ability, 'get_name' ) ) {
 				continue;

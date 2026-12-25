@@ -5,8 +5,8 @@ Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
-WC tested up to: 11.3
-Stable tag: 1.5.1
+WC tested up to: 11.4
+Stable tag: 1.5.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -20,13 +20,13 @@ Every feature is a separate module that is **off by default**; turn on only what
 
 = Coupon features =
 
-* **BOGO (Buy X Get Y)** — buy N of a product/category, get M free or discounted.
+* **BOGO (Buy X Get Y)** — buy N of a product/category, get M of a different product/category free or discounted. An item set on both sides counts as bought and is not discounted; for buy one get one free on the same item, use the Nth-item discount.
 * **Nth-item discount** — every N of a chosen set (or the whole store) discounts the Nth item — free, percent or a fixed amount (e.g. half price on the 2nd item), once or repeating.
 * **Mix & Match** — pick any N from a set for one fixed bundle total (any 3 for $299) or a percent off the whole set.
-* **Cart conditions** — minimum subtotal / quantity, customer-history rules (first-order-only, min/max orders or spend), required/excluded products and categories.
+* **Cart conditions** — minimum subtotal / quantity, customer-history rules (first-order-only, min/max orders or spend; guests who are not logged in count as new customers), required/excluded products and categories.
 * **Role restrictions** — limit a coupon to chosen user roles.
 * **Scheduling** — start/end date-time and day-of-week / time-of-day windows, enforced at checkout.
-* **Free gift** — auto-add a gift product to the cart when the coupon applies.
+* **Free gift** — auto-add a gift product to the cart when the coupon applies. While the gift is out of stock the coupon cannot be used, and the customer is told why.
 * **Shipping override** — make a coupon set free shipping or a percentage/fixed shipping discount.
 * **Stacking control** — allow or block combining a coupon with other coupons.
 * **Discount cap** — cap the maximum amount a percentage coupon can discount.
@@ -72,6 +72,22 @@ Yes. All coupon features (BOGO, conditions, scheduling, URL coupons, templates, 
 
 No, not on its own. The plugin makes no outbound requests. The only way data leaves your site is if you enable the optional AI assistant — then the natural-language text you type is sent to the AI provider you configured in WordPress's AI Client. See "External services" below.
 
+= Why does my Buy X Get Y coupon not discount the same product? =
+
+An item set both as the item to buy and as the gift counts as bought, so it is never discounted. The coupon editor points this out. For buy one get one free on the same product or category, use the "Nth-item discount" type: every 2 items, 1 free.
+
+= Can a returning customer use a first-purchase coupon as a guest? =
+
+Yes, if they check out without logging in. Order history is only known for logged-in customers, so guests count as new customers. To prevent this, require an account at checkout, or also limit the coupon to a user role.
+
+= What happens to my coupons if I deactivate or delete the plugin? =
+
+The coupons stay in WooCommerce, but the limits set with this plugin (conditions, roles, schedule, discount cap and so on) no longer work, so more people may be able to use them. When you click Deactivate, the plugin shows how many live coupons are affected so you can set them to draft first. Deleting the plugin also deletes those settings.
+
+= What happens when I add or remove a coupon on an existing order? =
+
+The order's coupons are calculated again with the same rules as the cart: maximum discount, tiers, Buy X Get Y, Nth-item and Mix & Match. Changing only a quantity does not recalculate them; add or remove a coupon to do so. Orders you do not edit stay as they are. The coupons are calculated with their current settings: if you have changed a coupon, or deleted a tier that has ended, the amount of an older order changes when you recalculate it. Tiers with dates are those of the day the order was placed. If a product on the order has been deleted, the order screen asks you to check the amount. If the coupon was deleted and the order was placed before 1.5.3, the original rules are not known; the order screen asks you to check the discount.
+
 = Is it compatible with HPOS and block checkout? =
 
 Yes. The plugin declares compatibility with WooCommerce High-Performance Order Storage and the cart/checkout blocks.
@@ -94,6 +110,31 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.5.3 =
+* Fix: a coupon added to an order, or recalculated on one, now follows its maximum discount and its tiers. Before, an order edited in the admin could get a larger discount than the coupon allows.
+* Fix: Buy X Get Y, Nth-item and Mix & Match discounts are kept and worked out again when coupons are added to or removed from an order. Orders are not changed until someone edits their coupons.
+* Change: when coupons on an order are recalculated, tiers with dates are those of the day the order was placed, not of today. The current settings of the coupon are used.
+* Fix: in shops that enter prices with tax, removing a Buy X Get Y, Nth-item or Mix & Match coupon from an order brings back the right full price. Before, the amount due could be too high.
+* Fix: when a product on an order has been deleted, the discount of these offers is kept, and staff are asked to check the amount.
+* Change: minimum and maximum spend, tiers and subtotal rules now look at the subtotal before special-price offers (Buy X Get Y, Nth-item, Mix & Match). A coupon with a minimum spend may start to apply, a tier may be reached sooner, and a coupon with a maximum spend may stop applying.
+* Fix: a free gift no longer counts as one of the items of an Nth-item or Mix & Match offer.
+* Change: a coupon with a free gift cannot be used while the gift is out of stock, even if it also gives a discount. If the gift runs out while the coupon is in the cart, both are removed, and the customer sees the reason and the new total before ordering. Orders already placed do not change.
+* Fix: the order note about coupon effects also lists the savings of Nth-item and Mix & Match coupons.
+* Fix: a gift removed in the block cart is added back while its coupon is applied, and it no longer shows a remove button.
+* New: the block cart and checkout show the messages the classic cart already had, such as "add the gift to your cart".
+* New: the coupon editor points out items set on both sides of a Buy X Get Y coupon. They count as bought and are not discounted, as before.
+* New: before the plugin is deactivated, the Plugins screen shows how many live coupons depend on it.
+* Fix: coupon reports include the savings of Buy X Get Y, Nth-item and Mix & Match coupons instead of showing 0.
+* Fix: updating an order keeps the coupons already applied to it. Coupon conditions are checked when a coupon is first added to an order.
+* Fix: a coupon added to an order in the admin or over the REST API is checked against that order's customer and items, not against the person adding it. When it does not apply, the message names the condition.
+* Fix: the moksafocou_coupon_allowed_for_user filter (used by membership and tier add-ons) now receives the order's customer when staff add a coupon to an order.
+* Change: coupons that cannot be combined are now also checked on orders. To swap one coupon for another over the REST API, remove the old one first, then add the new one.
+* Note: to give a discount the conditions do not allow, staff can still edit the order amount.
+* Fix: saving the settings page no longer overwrites a value that someone else changed while the page was open. The page says which setting changed and shows the current value.
+* Fix: the settings import and tools buttons of other Moksa plugins keep working when this plugin provides the shared settings component.
+* Change: the shared settings component is updated (moksa-kit 1.3.2), and the AI assistant also includes the tools of Moksa Group Buy when it is installed.
+* The bundled translation now uses less memory.
 
 = 1.5.1 =
 * Change: a destructive action confirmed in the AI assistant or through MCP runs once even when the same confirmation is sent several times at the same moment. Which request goes ahead is now decided by the database, whatever object cache the site uses.
@@ -221,6 +262,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.5.3 =
+Discount caps, tiers and offers now also apply when you edit an order's coupons. Minimum and maximum spend use the subtotal before Buy X Get Y, Nth-item and Mix & Match offers, so check coupons with a maximum spend.
 
 = 1.5.1 =
 Confirmed AI and MCP actions run exactly once, and MCP works with application passwords on more sites.

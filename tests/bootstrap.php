@@ -141,6 +141,15 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WC_Coupon' ) ) {
+	class WC_Coupon {}
+}
+if ( ! function_exists( 'wc_is_same_coupon' ) ) {
+	function wc_is_same_coupon( $code_1, $code_2 ): bool {
+		return strtolower( (string) $code_1 ) === strtolower( (string) $code_2 );
+	}
+}
+
 // Built-in PSR-4 autoloader for src/ (mirrors the runtime fallback).
 spl_autoload_register(
 	static function ( string $class ): void {

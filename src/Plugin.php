@@ -106,6 +106,8 @@ final class Plugin {
 		if ( ! $this->modules->is_enabled( 'adminmenu' ) ) {
 			add_action( 'admin_menu', array( Settings\SettingsScreen::class, 'register_fallback' ) );
 		}
+		add_action( 'load-plugins.php', array( Admin\DeactivationNotice::class, 'on_plugins_screen' ) );
+		add_action( 'wp_ajax_moksafocou_affected_coupons', array( Admin\DeactivationNotice::class, 'answer' ) );
 		Modules\CouponCore\Module::boot();
 
 		// URL-coupon rewrite lifecycle is always-on (must run even when the module is
@@ -145,7 +147,8 @@ final class Plugin {
 		// computes no commission, defines no tier. See platform-plan/README.md §3.5.
 		add_action( 'woocommerce_order_status_completed', array( Coupon\CouponRedeemed::class, 'fire' ), 20, 1 );
 		add_action( 'woocommerce_order_status_processing', array( Coupon\CouponRedeemed::class, 'fire' ), 20, 1 );
-		add_filter( 'woocommerce_coupon_is_valid', array( Coupon\CouponGate::class, 'gate' ), 9, 2 );
+		Coupon\OrderCoupons::boot();
+		add_filter( 'woocommerce_coupon_is_valid', array( Coupon\CouponGate::class, 'gate' ), 9, 3 );
 		add_filter( 'woocommerce_coupon_error', array( Coupon\CouponGate::class, 'block_error' ), 9, 3 );
 		// Always-on (admin): show applied coupons in the order-list quick-preview, which
 		// WooCommerce core omits.

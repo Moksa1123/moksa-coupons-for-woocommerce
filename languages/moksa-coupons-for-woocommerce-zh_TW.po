@@ -3742,12 +3742,6 @@ msgid ""
 "code and a one-click apply link (requires working site email settings)."
 msgstr "發券時一併寄送含代碼與一鍵套用連結的 Email 給顧客(需站台郵件設定正常)。"
 
-msgid ""
-"When this coupon is applied, automatically add the gift below to the cart "
-"(customers cannot change the quantity or remove it; it is withdrawn "
-"automatically when the coupon is removed)."
-msgstr "套用此優惠券時,自動把下方贈品加入購物車(顧客無法改數量或移除;移除優惠券時自動撤回)。"
-
 msgid "Where to redirect the customer after a successful ?coupon= apply."
 msgstr "以 ?coupon= 套用成功後要把顧客導向哪裡。"
 
@@ -4312,3 +4306,195 @@ msgstr "搜尋設定"
 #: src/Settings/SettingsScreen.php
 msgid "No settings match your search."
 msgstr "找不到符合的設定。"
+
+#. translators: %s: names of the settings, separated by commas.
+#: src/Settings/SettingsScreen.php
+#, php-format
+msgid ""
+"Settings were not saved: someone else changed %s in the meantime. Nothing "
+"was changed; the current values are shown below."
+msgstr "設定沒有儲存：有人在這段期間改過「%s」。沒有寫入任何變更，下面顯示的是目前的值。"
+
+#. translators: %s: the name of the coupon condition, e.g. "Customer role".
+#, php-format
+msgid "This coupon cannot be added to the order. Condition not met: %s."
+msgstr "這張折價券無法加到訂單，不符合的條件：%s。"
+
+msgid "Customer role"
+msgstr "顧客身分"
+
+msgid "Customer order history"
+msgstr "顧客訂購紀錄"
+
+msgid "Products or categories"
+msgstr "商品或分類"
+
+msgid "Day and time"
+msgstr "星期與時段"
+
+msgid "Minimum spend or item count"
+msgstr "最低消費金額或件數"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Changing quantities does not recalculate coupon \"%s\". Save the items "
+"first, then remove the coupon and apply it again. Adding or removing any "
+"coupon also resets line amounts changed by hand."
+msgstr "改數量不會重新計算優惠券「%s」。請先儲存品項，再移除這張券、重新套用。另外，加券或移除券時，手動改過的品項金額也會還原。"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Coupon \"%s\" has been deleted, and this order has no record of its maximum "
+"discount, tiers or offer. If you add or remove a coupon, check the discount "
+"yourself."
+msgstr "優惠券「%s」已經刪除，這張訂單也沒有留下它的折扣上限、階梯或優惠內容。加券或移除券之後，請自行核對折扣金額。"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"Changing quantities does not recalculate coupon \"%s\", and the coupon can "
+"no longer be applied. Check the discount yourself, and do not remove the "
+"coupon, or its discount is lost."
+msgstr "改數量不會重新計算優惠券「%s」，而且這張券已經無法再套用。請自行核對折扣金額，不要移除這張券，否則折扣會消失。"
+
+msgid ""
+"Both are checked before Buy X Get Y, Nth-item and Mix & Match discounts are "
+"taken off."
+msgstr "兩者都以買 X 送 Y、第 N 件折扣、任選優惠折抵前的金額判斷。"
+
+msgid ""
+"The gift for this coupon is out of stock, so the coupon cannot be used right"
+" now."
+msgstr "這張優惠券的贈品目前缺貨，暫時無法使用。"
+
+msgid "Remarks about the coupons in the cart."
+msgstr "購物車內優惠券的說明。"
+
+msgid "Keys of the gift items, which leave the cart with their coupon."
+msgstr "贈品項目的代碼；贈品會隨優惠券一起移出購物車。"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The gift for the offer \"%s\" is out of stock, so the offer was not applied."
+msgstr "優惠「%s」的贈品目前缺貨，這次沒有套用。"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The item that comes with the Buy X Get Y offer on \"%s\" is out of stock "
+"right now."
+msgstr "優惠券「%s」買 X 送 Y 的贈品目前缺貨。"
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid ""
+"Buy X Get Y: these are set both as items to buy and as gifts: %s. They count"
+" as items bought and are never discounted. To discount the same product or "
+"category (for example buy one get one free), use the \"Nth-item discount\" "
+"type instead."
+msgstr ""
+"買 X 送 Y：「購買條件」和「贈品」都選到了：%s。這些商品只會算成「買的」，不會有折扣。同一個商品或分類要打折（例如買一送一），請改用「第 N "
+"件折扣」類型。"
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid ""
+"There is no item that the Buy X Get Y offer on \"%s\" can discount right "
+"now."
+msgstr "優惠券「%s」的買 X 送 Y 目前沒有可以折扣的商品。"
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "\"%s\" already counts as an item bought, so please add a different gift."
+msgstr "「%s」已經算在購買的商品裡，請加入其他贈品。"
+
+msgid ""
+"Choose items that are not in the purchase condition. An item set on both "
+"sides counts as bought and is never discounted. For the same product or "
+"category, use the \"Nth-item discount\" type (buy one get one free: every 2 "
+"items, 1 free)."
+msgstr ""
+"請選「購買條件」以外的商品。兩邊都選到的商品只會算成「買的」，不會有折扣。同一個商品或分類要打折，請用「第 N 件折扣」類型（買一送一：每 2 件，1 "
+"件免費）。"
+
+msgid "Before you deactivate Moksa Coupons"
+msgstr "停用 Moksa 優惠券之前"
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "Live coupons that depend on this plugin: %s"
+msgstr "目前使用中、需要這個外掛的優惠券：%s 張"
+
+#. translators: %s: coupon code, product name or number.
+#, php-format
+msgid "Live coupons that depend on this plugin: at least %s"
+msgstr "目前使用中、需要這個外掛的優惠券：至少 %s 張"
+
+msgid ""
+"The coupons that depend on this plugin could not be counted. Please check "
+"your coupon list first."
+msgstr "算不出有幾張優惠券需要這個外掛，請先檢查優惠券列表。"
+
+msgid ""
+"While the plugin is off, the limits on these coupons (conditions, roles, "
+"schedule, discount cap and combining rules) no longer work, so people who "
+"should not get the discount may get it. Offers such as Buy X Get Y, tiered "
+"discounts, gifts and auto-apply stop."
+msgstr ""
+"外掛停用後，這些優惠券的限制（使用條件、角色、排程、折扣上限、併用規則）都會失效，不符合資格的人也可能用到折扣。買 X 送 "
+"Y、階梯折扣、贈品、自動套用等優惠會停止。"
+
+msgid ""
+"Please set these coupons to draft first. The plugin does not change them for"
+" you."
+msgstr "請先把這些優惠券改成草稿。外掛不會自動幫你改。"
+
+msgid ""
+"If you delete the plugin afterwards, these coupon settings are deleted too "
+"and cannot be restored."
+msgstr "之後如果再刪除外掛，這些優惠券設定也會一起刪除，無法復原。"
+
+msgid "Open the coupon list"
+msgstr "開啟優惠券列表"
+
+msgid "Deactivate anyway"
+msgstr "仍要停用"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"A product on this order no longer exists, so the discount of coupon \"%s\" "
+"cannot be fully worked out again. After adding or removing another coupon, "
+"check the amount due yourself. Do not remove this coupon, or its discount "
+"may be lost."
+msgstr ""
+"這張訂單裡有商品已經被刪除，優惠券「%s」的折扣無法完整重算。加券或移除其他券之後，請自己核對應付金額。不要移除這張券，否則折扣可能救不回來。"
+
+msgid ""
+"When this coupon is applied, automatically add the gift below to the cart "
+"(customers cannot change the quantity or remove it; it is withdrawn "
+"automatically when the coupon is removed). While the gift is out of stock "
+"the coupon cannot be used at all, even if it also gives a discount. If the "
+"gift runs out while the coupon is in a cart, the coupon is removed and the "
+"customer is told."
+msgstr ""
+"套用此優惠券時，自動把下方贈品加入購物車（客人不能改數量或移除；移除優惠券時會自動收回）。贈品缺貨時，整張券都不能使用，就算券還有其他折扣也一樣。券已經在購物車裡、贈品才賣完時，券會自動移除並告訴客人原因。"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid ""
+"The gift for coupon \"%s\" is no longer available, so the coupon has been "
+"removed from your cart. Please check the new total before you place your "
+"order."
+msgstr "優惠券「%s」的贈品已經沒有了，所以這張券已從購物車移除。請先確認新的金額再下單。"
+
+#. translators: 1: coupon code, 2: formatted saving.
+#, php-format
+msgid "Special-price offer \"%1$s\": save %2$s"
+msgstr "特價優惠「%1$s」：省下 %2$s"
+
+msgid "Which coupons the remarks say were removed."
+msgstr "購物車說明提到哪些優惠券已移除。"
