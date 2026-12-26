@@ -32,8 +32,17 @@ final class GiftHandler {
 	/** WC session key: coupons whose gift the cart refused => what the cart held at the time. */
 	private const REFUSED = 'moksafocou_gift_refused';
 
+	/** WC session key: coupons that left the cart with their gift => classic checkout pages stopped with that message. */
+	private const STOPPED = 'moksafocou_gift_stopped';
+
 	/** What a checkout page sends along: which withdrawn coupons it tells the shopper about. */
 	private const SHOWN_FIELD = 'moksafocou_gift_shown';
+
+	/** What a classic checkout page sends along: a name of its own, the same until it is loaded again. */
+	private const PAGE_FIELD = 'moksafocou_gift_page';
+
+	/** How many stopped pages are kept for a coupon. */
+	private const PAGES_KEPT = 10;
 
 	/** @var bool Whether the block checkout is placing an order, not only looking at or changing the cart. */
 	private static bool $ordering = false;
@@ -56,6 +65,7 @@ final class GiftHandler {
 		add_action( 'woocommerce_check_cart_items', array( self::class, 'before_check' ), 0 );
 		add_action( 'woocommerce_after_checkout_validation', array( self::class, 'validate_order' ), 10, 2 );
 		add_action( 'woocommerce_review_order_before_submit', array( self::class, 'shown_field' ) );
+		add_action( 'woocommerce_checkout_after_customer_details', array( self::class, 'page_field' ) );
 		add_filter( 'rest_request_before_callbacks', array( self::class, 'on_rest_request' ), 10, 3 );
 		add_filter( 'rest_request_after_callbacks', array( self::class, 'on_rest_answer' ), 10, 3 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( self::class, 'mark_order_line' ), 10, 3 );
@@ -78,6 +88,7 @@ final class GiftHandler {
 	public static function on_applied( $code ): void {
 		if ( self::cart() ) {
 			self::remember( self::WITHDRAWN, (string) $code, null );
+			self::remember( self::STOPPED, (string) $code, null );
 			self::sync( self::cart() );
 		}
 	}
@@ -99,7 +110,7 @@ final class GiftHandler {
 
 	/** Nothing is left to tell once the cart is empty or has become an order. */
 	public static function on_emptied(): void {
-		foreach ( array( self::WITHDRAWN, self::REFUSED ) as $name ) {
+		foreach ( array( self::WITHDRAWN, self::REFUSED, self::STOPPED ) as $name ) {
 			if ( array() !== self::remembered( $name ) ) {
 				WC()->session->set( $name, null );
 			}
@@ -231,6 +242,10 @@ final class GiftHandler {
 	/**
 	 * The classic checkout has checked the cart and the form, and places the order when there is no error.
 	 *
+	 * Some checkouts do not draw the order review again, so they keep sending their first state. The
+	 * message has told the shopper on such a page, so each page is stopped once for a coupon. The state
+	 * of a page without a name is not used: it cannot be told from one that never changes.
+	 *
 	 * @param mixed $data   Posted data.
 	 * @param mixed $errors WP_Error.
 	 */
@@ -239,12 +254,24 @@ final class GiftHandler {
 			return;
 		}
 		$nonce = isset( $_POST['woocommerce-process-checkout-nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['woocommerce-process-checkout-nonce'] ) ) : '';
-		$page  = wp_verify_nonce( $nonce, 'woocommerce-process_checkout' ) && isset( $_POST[ self::SHOWN_FIELD ] ) && is_string( $_POST[ self::SHOWN_FIELD ] )
+		$sent  = (bool) wp_verify_nonce( $nonce, 'woocommerce-process_checkout' );
+		$page  = $sent && isset( $_POST[ self::SHOWN_FIELD ] ) && is_string( $_POST[ self::SHOWN_FIELD ] )
 			? sanitize_text_field( wp_unslash( $_POST[ self::SHOWN_FIELD ] ) )
 			: null;
-		foreach ( self::untold( self::page_state( $page ) ) as $code ) {
+		$name  = $sent && isset( $_POST[ self::PAGE_FIELD ] ) && is_string( $_POST[ self::PAGE_FIELD ] )
+			? sanitize_text_field( wp_unslash( $_POST[ self::PAGE_FIELD ] ) )
+			: '';
+		$name  = 1 === preg_match( '/^[0-9a-f]{16}$/D', $name ) ? $name : '';
+		foreach ( self::untold( '' === $name ? null : self::page_state( $page ) ) as $code ) {
+			$stopped = (array) ( self::remembered( self::STOPPED )[ $code ] ?? array() );
+			if ( '' !== $name && in_array( $name, $stopped, true ) ) {
+				continue;
+			}
 			$errors->add( 'moksafocou_gift', esc_html( self::withdrawn_text( $code ) ) );
 			self::remember( self::WITHDRAWN, $code, false );
+			if ( '' !== $name ) {
+				self::remember( self::STOPPED, $code, array_slice( array_merge( $stopped, array( $name ) ), -self::PAGES_KEPT ) );
+			}
 			WC()->session->set( 'refresh_totals', true );
 		}
 	}
@@ -252,6 +279,19 @@ final class GiftHandler {
 	/** Part of the order review, so it changes together with the totals on the page. */
 	public static function shown_field(): void {
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::SHOWN_FIELD ), esc_attr( self::shown() ) );
+		if ( ! wp_doing_ajax() ) {
+			self::page_field(); // For a template without the usual place for it.
+		}
+	}
+
+	/** Outside the parts of the page that are drawn again, so payment forms are not loaded anew for it. */
+	public static function page_field(): void {
+		static $printed = false;
+		if ( $printed ) {
+			return;
+		}
+		$printed = true;
+		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::PAGE_FIELD ), esc_attr( bin2hex( random_bytes( 8 ) ) ) );
 	}
 
 	/** The withdrawn coupons a page tells about when it is drawn from the cart as it is now. */

@@ -124,6 +124,25 @@ if ( 'limits' === $mfc_group ) {
 	$mfc_same( 'tier by full price', $mfc_shop( array( $a => 2 ), 'th-nth', 'th-tier' ), array( 432.0, 'th-nth,th-tier' ) );
 	WC()->cart->calculate_totals();
 	$mfc_same( 'tier: calculated again', WC()->cart->get_total( 'edit' ), 432 );
+	// Another plugin lowers the price for members while the cart is calculated: 2 x 400 is below the second tier.
+	$mfc_member = static function ( $cart ): void {
+		foreach ( $cart->get_cart() as $item ) {
+			$item['data']->set_price( 400 );
+		}
+	};
+	add_action( 'woocommerce_before_calculate_totals', $mfc_member, 15 );
+	WC()->cart->empty_cart();
+	WC()->cart->add_to_cart( $a, 2 );
+	WC()->cart->set_applied_coupons( array( 'th-tier' ) );
+	foreach ( WC()->cart->get_cart() as $item ) {
+		$item['data']->set_price( 480 ); // As a new request loads it.
+	}
+	WC()->cart->calculate_totals();
+	$first = (float) WC()->cart->get_total( 'edit' );
+	WC()->cart->calculate_totals();
+	$mfc_same( 'tier by the member price, first and later calculations alike', array( $first, (float) WC()->cart->get_total( 'edit' ) ), array( 760.0, 760.0 ) );
+	remove_action( 'woocommerce_before_calculate_totals', $mfc_member, 15 );
+	$mfc_shop( array( $a => 2 ), 'th-nth', 'th-tier' );
 	$order = wc_get_order( WC()->checkout()->create_order( array( 'billing_email' => 'buyer@example.test', 'payment_method' => 'cod' ) ) );
 	$order->apply_coupon( 'th-100min900' );
 	$order->remove_coupon( 'th-100min900' );

@@ -52,6 +52,10 @@ $variation = new WC_Product_Variation();
 $variation->set_props( array( 'parent_id' => $parent_id, 'regular_price' => '100' ) );
 $variation_id = $variation->save();
 
+$second = new WC_Product_Variation();
+$second->set_props( array( 'parent_id' => $parent_id, 'regular_price' => '100' ) );
+$second_id = $second->save();
+
 $cfg = static fn( array $set ): array => BogoMeta::sanitize( $set + array( 'reward_mode' => 'free' ) );
 $cases = array(
 	array( 'same product', array( 'trigger_product_ids' => array( $buy ), 'reward_product_ids' => array( $buy ) ), array( 'bo-buy' ), 'none' ),
@@ -62,15 +66,18 @@ $cases = array(
 	array( 'category below the other', array( 'trigger_category_ids' => array( $top ), 'reward_category_ids' => array( $child ) ), array( 'bo-both' ), 'none' ),
 	array( 'gift product in the category', array( 'trigger_category_ids' => array( $top ), 'reward_product_ids' => array( $both ) ), array( 'bo-both' ), 'none' ),
 	array( 'bought product in the gift category', array( 'trigger_product_ids' => array( $both ), 'reward_category_ids' => array( $other ) ), array( 'bo-both' ), 'available' ),
+	array( 'every variation of the gift', array( 'trigger_product_ids' => array( $variation_id, $second_id ), 'reward_product_ids' => array( $parent_id ) ), array( wc_get_product( $variation_id )->get_name() ), 'none' ),
 	array( 'variation of the gift', array( 'trigger_product_ids' => array( $variation_id ), 'reward_product_ids' => array( $parent_id ) ), array( wc_get_product( $variation_id )->get_name() ), 'available' ),
 	array( 'nothing set', array(), array(), 'none' ),
 );
 foreach ( $cases as list( $label, $set, $names, $state ) ) {
 	$mfc_same( $label . ': names', Overlap::names( $cfg( $set ) ), $names );
-	if ( 'variation of the gift' !== $label ) {
-		$mfc_same( $label . ': gift', Overlap::reward_state( $cfg( $set ) ), $state );
-	}
+	$mfc_same( $label . ': gift', Overlap::reward_state( $cfg( $set ) ), $state );
 }
+$second->set_stock_status( 'outofstock' );
+$second->save();
+$mfc_same( 'the only variation left is out of stock: gift', Overlap::reward_state( $cfg( array( 'trigger_product_ids' => array( $variation_id ), 'reward_product_ids' => array( $parent_id ) ) ) ), 'out_of_stock' );
+wp_delete_post( $second_id, true );
 wp_delete_post( $variation_id, true );
 wp_delete_post( $parent_id, true );
 
@@ -97,13 +104,16 @@ $total = static function ( string $code, array $items ): array {
 foreach ( array( 'bo-c-same' => array( $buy ), 'bo-c-part' => array( $buy, $give ) ) as $code => $gifts ) {
 	BogoMeta::write( $make( $code, BogoMeta::TYPE, array(), array( 'amount' => 0 ) ), $cfg( array( 'trigger_product_ids' => array( $buy ), 'reward_product_ids' => $gifts ) ) );
 }
+// As it reads inside the JSON of the notes.
+$ask_for_gift = static fn( string $code ): string => trim( (string) wp_json_encode( sprintf( __( 'You qualify for the Buy X Get Y offer on "%s" — add the gift to your cart to get the discount.', 'moksa-coupons-for-woocommerce' ), $code ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), '"' );
 list( $sum, $note ) = $total( 'bo-c-same', array( $buy => 3 ) );
 $mfc_same( 'same product: full price', $sum, 300.0 );
-$mfc_same( 'same product: no request to add a gift', str_contains( $note, 'bo-c-same' ) && ! str_contains( $note, __( 'You qualify for the Buy X Get Y offer on "%s" — add the gift to your cart to get the discount.', 'moksa-coupons-for-woocommerce' ) ) && ! str_contains( $note, 'bo-buy' ), true );
+$mfc_same( 'same product: no request to add a gift', str_contains( $note, 'bo-c-same' ) && ! str_contains( $note, $ask_for_gift( 'bo-c-same' ) ) && ! str_contains( $note, 'bo-buy' ), true );
 echo '     ', $note, PHP_EOL;
 list( $sum, $note ) = $total( 'bo-c-part', array( $buy => 2 ) );
 $mfc_same( 'some products: full price without the gift', $sum, 200.0 );
 $mfc_same( 'some products: asks for a different gift', str_contains( $note, 'bo-buy' ), true );
+$mfc_same( 'some products: request to add a gift', str_contains( $note, $ask_for_gift( 'bo-c-part' ) ), true );
 echo '     ', $note, PHP_EOL;
 list( $sum ) = $total( 'bo-c-part', array( $buy => 1, $give => 1 ) );
 $mfc_same( 'some products: the other gift is free', $sum, 100.0 );

@@ -105,13 +105,17 @@ final class Overlap {
 		$state = 'none';
 		foreach ( $cfg['reward_product_ids'] as $id ) {
 			$product = wc_get_product( $id );
-			if ( ! $product instanceof \WC_Product || 'reward' !== self::role( $product, $cfg ) ) {
-				continue;
+			// A shopper buys a variation, and each one can be an item to buy instead.
+			$choices = $product instanceof \WC_Product_Variable ? array_map( 'wc_get_product', $product->get_children() ) : array( $product );
+			foreach ( $choices as $choice ) {
+				if ( ! $choice instanceof \WC_Product || 'reward' !== self::role( $choice, $cfg ) ) {
+					continue;
+				}
+				if ( CartStock::can_supply( $choice, 1 ) ) {
+					return 'available';
+				}
+				$state = 'out_of_stock';
 			}
-			if ( CartStock::can_supply( $product, 1 ) ) {
-				return 'available';
-			}
-			$state = 'out_of_stock';
 		}
 
 		$listed = self::in_categories( $cfg['reward_category_ids'] );

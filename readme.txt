@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.2
 WC requires at least: 10.7
 WC tested up to: 11.4
-Stable tag: 1.5.3
+Stable tag: 1.5.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -110,6 +110,13 @@ This plugin can connect to a third-party AI provider, but only when you, the sit
 6. Front-end coupon wall rendered by the [moksafocou_coupons] shortcode.
 
 == Changelog ==
+
+= 1.5.4 =
+* Fix: wrong amount when staff added or removed a coupon on an order that has a Nth-item or Mix & Match offer and a product priced at 0. The free product was not counted as an item, so the customer could be charged too much or too little. Checkout itself was right.
+* To check past orders: look for orders with such an offer and a product priced at 0 whose coupons were changed in the admin or over the REST API while 1.5.3 was active. Compare the order total with what the customer paid. The update does not change existing orders; adding or removing a coupon calculates the offer again.
+* Fix: when a gift runs out, a classic checkout page that does not update its order summary (some themes and checkout plugins) is stopped once with the reason, and the next try goes through. Before, it was stopped until the page was reloaded.
+* Fix: the Buy X Get Y message about a gift with variations looks at the variations the customer can still choose.
+* Note: since 1.5.3, tiers look at prices after the member or wholesale prices of other plugins, so a cart may reach a lower tier than in 1.5.1.
 
 = 1.5.3 =
 * Fix: a coupon added to an order, or recalculated on one, now follows its maximum discount and its tiers. Before, an order edited in the admin could get a larger discount than the coupon allows.
@@ -262,6 +269,9 @@ Quality:
 * A single source of truth for coupon-type labels (no raw slugs in reports / emails), cached reports and a bounded customer-history lookup, first-run safe-default module seeding, a soft cross-module dependency advisory, a prefix-based uninstall cleanup, and a WordPress.org-clean build.
 
 == Upgrade Notice ==
+
+= 1.5.4 =
+Fixes a wrong amount when staff change the coupons of an order that has a Nth-item or Mix & Match offer and a product priced at 0. See the changelog for which orders to check.
 
 = 1.5.3 =
 Discount caps, tiers and offers now also apply when you edit an order's coupons. Minimum and maximum spend use the subtotal before Buy X Get Y, Nth-item and Mix & Match offers, so check coupons with a maximum spend.

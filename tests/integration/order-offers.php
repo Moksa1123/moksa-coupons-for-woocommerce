@@ -387,6 +387,28 @@ if ( 'cases' === $mfc_group ) {
 	wc_get_order( $id )->remove_coupon( 'oo-100' );
 	$mfc_same( 'gift: coupon removed', $mfc_total( $id ), $paid );
 
+	// The same order as older versions wrote it, without the mark on the gift.
+	$id = $mfc_checkout( $items, 'oo-nth', 'oo-gift' );
+	foreach ( wc_get_order( $id )->get_items() as $line ) {
+		$line->delete_meta_data( Moksafocou\Modules\FreeGift\GiftConfig::ORDER_META );
+		$line->save();
+	}
+	wc_get_order( $id )->apply_coupon( 'oo-100' );
+	$mfc_same( 'gift without a mark: coupon added', $mfc_total( $id ), $paid - 100 );
+
+	// A product that costs nothing is bought like any other, so it counts in the cart and on the order.
+	$mfc_free = $mfc_product( 'oo-free', 0 );
+	$mfc_coupon( 'oo-nthonce', NthItemMeta::TYPE, 0, NthItemMeta::class, $mfc_nth + array( 'deal_mode' => 'once' ) );
+	foreach ( array( 'oo-nthonce' => array( $mfc_a => 2, $mfc_free => 1 ), 'oo-mix' => array( $mfc_a => 2, $mfc_free => 1 ), 'oo-bogo' => array( $mfc_a => 1, $mfc_b => 1, $mfc_free => 1 ) ) as $code => $with_free ) {
+		$id   = $mfc_checkout( $with_free, $code );
+		$paid = $mfc_total( $id );
+		$mfc_same( "$code with a free product: order as the cart", $paid, $mfc_cart( $with_free, $code ) );
+		wc_get_order( $id )->apply_coupon( 'oo-100' );
+		$mfc_same( "$code with a free product: coupon added", $mfc_total( $id ), $paid - 100 );
+		wc_get_order( $id )->remove_coupon( 'oo-100' );
+		$mfc_same( "$code with a free product: coupon removed", $mfc_total( $id ), $paid );
+	}
+
 	wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
 	$id      = $mfc_checkout( $items, 'oo-nth' );
 	$request = new WP_REST_Request( 'PUT', '/wc/v3/orders/' . $id );

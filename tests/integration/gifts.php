@@ -182,8 +182,8 @@ $mfc_field = static function (): string {
 	Moksafocou\Modules\FreeGift\GiftHandler::shown_field();
 	return preg_match( '/value="([^"]*)"/', (string) ob_get_clean(), $found ) ? $found[1] : '';
 };
-$mfc_send  = static function ( string $shown ) use ( $mfc_place, $mfc_errors ): int {
-	$_POST = array( 'woocommerce-process-checkout-nonce' => wp_create_nonce( 'woocommerce-process_checkout' ), 'moksafocou_gift_shown' => $shown );
+$mfc_send  = static function ( string $shown, ?string $page = null ) use ( $mfc_place, $mfc_errors ): int {
+	$_POST = array( 'woocommerce-process-checkout-nonce' => wp_create_nonce( 'woocommerce-process_checkout' ), 'moksafocou_gift_shown' => $shown, 'moksafocou_gift_page' => $page ?? bin2hex( random_bytes( 8 ) ) );
 	wc_clear_notices();
 	$mfc_place();
 	$_POST = array();
@@ -204,6 +204,32 @@ $mfc_stock( 1 );
 $cart->apply_coupon( 'gf-100' );
 $cart->calculate_totals();
 $mfc_same( 'two tabs, applied again: not stopped', $mfc_send( $mfc_new ), 0 );
+
+// A checkout whose order review is never drawn again keeps sending its first state.
+$mfc_tab_a = str_repeat( 'a', 16 );
+$mfc_tab_b = str_repeat( 'b', 16 );
+$mfc_stock( 1 );
+$mfc_shop( 2, 'gf-100' );
+$mfc_old = $mfc_field();
+$mfc_same( 'page never updated, in stock: not stopped', $mfc_send( $mfc_old, $mfc_tab_a ), 0 );
+$mfc_stock( 0 );
+$mfc_same( 'page never updated: stopped and told', $mfc_send( $mfc_old, $mfc_tab_a ), 1 );
+$mfc_same( 'page never updated: then goes through', $mfc_send( $mfc_old, $mfc_tab_a ), 0 );
+$mfc_same( 'another page with the old total: stopped', $mfc_send( $mfc_old, $mfc_tab_b ), 1 );
+$mfc_same( 'another page: then goes through', $mfc_send( $mfc_old, $mfc_tab_b ), 0 );
+$mfc_stock( 1 );
+$cart->apply_coupon( 'gf-100' );
+$cart->calculate_totals();
+$mfc_stock( 0 );
+$mfc_same( 'page never updated, coupon left once more: stopped again', $mfc_send( $mfc_old, $mfc_tab_a ), 1 );
+$mfc_same( 'page never updated, once more: then goes through', $mfc_send( $mfc_old, $mfc_tab_a ), 0 );
+foreach ( array( 'without a name' => '', 'with an odd name' => 'x' ) as $label => $name ) {
+	$mfc_stock( 1 );
+	$cart->apply_coupon( 'gf-100' );
+	$cart->calculate_totals();
+	$mfc_stock( 0 );
+	$mfc_same( "page $label: stopped once", array( $mfc_send( $mfc_old, $name ), $mfc_send( $mfc_old, $name ) ), array( 1, 0 ) );
+}
 
 // Only the coupon with the gift leaves.
 $mfc_coupon( 'gf-other', 'fixed_cart', 100 );

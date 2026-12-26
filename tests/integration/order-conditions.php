@@ -242,9 +242,14 @@ $mfc_virtual->set_virtual( true );
 WC()->cart->add_to_cart( $mfc_virtual->save(), 1 );
 WC()->cart->apply_coupon( 'oc-role' );
 $mfc_address = array( 'first_name' => 'A', 'last_name' => 'B', 'address_1' => 'x', 'city' => 'Taipei', 'state' => 'TPE', 'postcode' => '100', 'country' => 'TW', 'email' => 'oc@example.test', 'phone' => '0900000000' );
+// Fields another plugin requires, such as those of an invoice.
+$mfc_fields = array_intersect_key(
+	array( 'moksafowo/invoice-type' => 'b2c_carrier', 'moksafowo/invoice-carrier-type' => 'mobile', 'moksafowo/invoice-mobile-barcode' => '/ABC1234' ),
+	Automattic\WooCommerce\Blocks\Package::container()->get( Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields::class )->get_additional_fields()
+);
 $request     = new WP_REST_Request( 'POST', '/wc/store/v1/checkout' );
 $request->set_header( 'content-type', 'application/json' );
-$request->set_body( wp_json_encode( array( 'billing_address' => $mfc_address, 'shipping_address' => array_diff_key( $mfc_address, array( 'email' => 1 ) ), 'payment_method' => 'cod', 'additional_fields' => new stdClass() ) ) );
+$request->set_body( wp_json_encode( array( 'billing_address' => $mfc_address, 'shipping_address' => array_diff_key( $mfc_address, array( 'email' => 1 ) ), 'payment_method' => 'cod', 'additional_fields' => (object) $mfc_fields ) ) );
 $response    = rest_do_request( $request );
 $status      = $response->get_status();
 $seen        = implode( ',', array_keys( $mfc_seen ) );

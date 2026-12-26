@@ -328,9 +328,7 @@ final class OrderSpecialPrice {
 		foreach ( $lines as $key => $line ) {
 			$product = $line->get_product();
 			$qty     = (int) $line->get_quantity();
-			// A free gift was not bought. Orders from before gifts were marked show it by its price.
-			$bought = ! $line->meta_exists( GiftConfig::ORDER_META ) && (float) $line->get_subtotal() > 0.0;
-			if ( $qty <= 0 || ! $bought ) {
+			if ( $qty <= 0 || self::is_gift( $line, $product ) ) {
 				continue;
 			}
 			$price          = self::unit_price( self::entered_subtotal( $order, $line ), $qty );
@@ -374,6 +372,20 @@ final class OrderSpecialPrice {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Whether a line is a coupon's gift, which was not bought. Orders from before gifts were marked
+	 * show one by its price: nothing, for a product that is not free itself.
+	 *
+	 * @param \WC_Order_Item_Product $line    Order line.
+	 * @param mixed                  $product Its product, or false when it no longer exists.
+	 */
+	private static function is_gift( \WC_Order_Item_Product $line, $product ): bool {
+		if ( $line->meta_exists( GiftConfig::ORDER_META ) ) {
+			return true;
+		}
+		return (float) $line->get_subtotal() <= 0.0 && ( ! $product instanceof \WC_Product || (float) $product->get_price() > 0.0 );
 	}
 
 	/** @return array<int|string,\WC_Order_Item_Product> Keyed as WC_Discounts keys them. */

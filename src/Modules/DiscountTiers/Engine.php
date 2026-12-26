@@ -32,7 +32,7 @@ final class Engine {
 	private static array $active = array();
 
 	public static function boot(): void {
-		// After special-price offers (11) and free gifts (20) have set their prices.
+		// After special-price offers (11), free gifts (20) and other plugins' member or wholesale prices.
 		add_action( 'woocommerce_before_calculate_totals', array( self::class, 'register' ), 25 );
 		add_filter( 'woocommerce_coupon_get_discount_amount', array( self::class, 'apply' ), 20, 5 );
 	}
